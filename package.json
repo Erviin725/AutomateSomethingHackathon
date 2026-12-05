@@ -1,0 +1,24 @@
+{
+  "name": "hotel-premium",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hotel Premium demo: booking service, website and admin dashboard (single source of truth for reservations).",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "smoke": "node scripts/smoke.js",
+    "test:local": "node scripts/local.js test",
+    "dev:local": "node scripts/local.js dev",
+    "gen-secrets": "node scripts/gen-secrets.js"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "embedded-postgres": "17.12.0-beta.19"
+  }
+}

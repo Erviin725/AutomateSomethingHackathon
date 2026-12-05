@@ -1,6 +1,9 @@
-# Hotel Premium — API Contract v1.0
+# Hotel Premium — API Contract v1.1
 
 The Replit app is the only code that reads or writes reservations. The website, the admin dashboard, n8n (chat, voice tools, Excel sync) and ElevenLabs all build against this file. To change it, get the team to agree, bump the version and commit the change before you write any code against it.
+
+Changelog:
+- v1.1 — `GET /api/health` adds `config`, which shows which secrets are set (booleans only, never values), and `db_error`, present only when the database is down. Both are additive.
 
 ---
 
@@ -232,10 +235,15 @@ Rules:
   "today": "2026-12-05",
   "timezone": "Europe/Skopje",
   "demo_range": { "check_in": "2026-12-18", "check_out": "2026-12-20", "in_future": true },
+  "config": {
+    "admin_password": true, "session_secret": true, "service_key_chat": true, "service_key_voice": true,
+    "export_key": true, "service_keys_distinct": true, "public_chat_url": false, "elevenlabs_agent_id": false
+  },
   "version": "1.0.0",
   "uptime_seconds": 5321
 }
 ```
+When the database is down, the response also contains `"db_error": "<first 200 characters of the error>"`.
 
 - `environment` is `"production"` when Replit sets `REPLIT_DEPLOYMENT=1`, and `"development"` otherwise.
 - `ok` is `false` and the status is **503** if the database is unreachable or **no** overlap guard is present.
