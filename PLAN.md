@@ -28,7 +28,7 @@ hotel-premium/
   server/        index.js, db.js (schema + seed), booking.js (all booking logic), routes/*.js
   public/        index.html (website), admin.html, css/, js/, img/
   scripts/       smoke.js
-  n8n/           WF-A-voice-tools.json, WF-B-chat.json, WF-C-excel-sync.json, CREDENTIALS.md
+  n8n/           WF-A-voice-tools.json, WF-B-chat.json, WF-C-excel-sync.json, README.md (setup + credentials)
   elevenlabs/    system-prompt.md, tools.md
   prompts/       chat-agent-system-prompt.md
   demo/          DEMO_SCRIPT.md, CHECKLIST.md, TROUBLESHOOTING.md, manual-calendar-before.xlsx
@@ -56,7 +56,7 @@ Blocking stage 1 → needed before I write code:
 4. **Local Postgres for testing before Replit.** There's no Docker or `psql` on this laptop. My suggestion is to add the dev-only dependency `embedded-postgres`, which downloads a local Postgres binary (about 30 MB) for `npm run test:local`. Otherwise I test only against Replit after you publish.
 
 Blocking later stages:
-5. **n8n version** and **AI model** (n8n credits or your own key plus provider), and whether one AI Agent call has been tested. (Stage 3)
+5. **n8n version** and **AI model** (n8n credits or your own key plus provider), and whether one AI Agent call has been tested. (Stage 3) *Update: WF-B was built against n8n 3.4.4, the current stable release, with Claude Opus 5.5 as a placeholder model that can be changed in one dropdown. Both still need your confirmation.*
 6. **A reference n8n export from your instance**: one throwaway workflow with *Chat Trigger, AI Agent, your chat model, Simple Memory, HTTP Request Tool, Webhook, Respond to Webhook, Schedule Trigger, Microsoft Excel 365*, exported to `n8n/reference-export.json`. Copying exact `type`/`typeVersion` values from it is the surest way to get importable JSON. (Stages 3–4)
 7. **ElevenLabs**: a working test agent, plus the agent timezone set to `Europe/Skopje`. (Stage 4)
 8. **Microsoft account type** and whether a test n8n Microsoft credential connected. (Stage 6, P1)

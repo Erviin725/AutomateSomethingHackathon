@@ -12,7 +12,9 @@
     "smoke": "node scripts/smoke.js",
     "test:local": "node scripts/local.js test",
     "dev:local": "node scripts/local.js dev",
-    "gen-secrets": "node scripts/gen-secrets.js"
+    "gen-secrets": "node scripts/gen-secrets.js",
+    "build:n8n": "node scripts/build-n8n.js",
+    "check:n8n": "node scripts/check-n8n.js"
   },
   "dependencies": {
     "express": "4.22.3",

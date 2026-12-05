@@ -35,9 +35,17 @@ export function requireFields(body, fields) {
   }
 }
 
-/** Returns a room type code, null when blank, or throws INVALID_ROOM_TYPE. */
-export function parseRoomType(value) {
+// Words an AI agent may send instead of leaving room_type empty. Accepted only where the type is optional.
+const NO_PREFERENCE = new Set(['any', 'all', 'none', 'either', 'nopreference', 'anyroom', 'allrooms', 'anytype', 'alltypes',
+  'anyroomtype', 'allroomtypes', 'null', 'undefined', 'na']);
+
+/**
+ * Returns a room type code, null when blank, or throws INVALID_ROOM_TYPE.
+ * `allowAny` (availability only) also maps "any", "all", "no preference" and similar to null.
+ */
+export function parseRoomType(value, { allowAny = false } = {}) {
   if (isBlank(value)) return null;
+  if (allowAny && NO_PREFERENCE.has(String(value).toLowerCase().replace(/[^a-z]/g, ''))) return null;
   const code = normalizeRoomType(value);
   if (!code) {
     throw badRequest(

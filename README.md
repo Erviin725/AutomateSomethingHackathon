@@ -12,8 +12,9 @@ One Replit app holds the reservation database, the booking service, the REST API
 | 0 Contract + plan | done |
 | 1 Schema, booking service, API, smoke test | **done, tested locally**. Waiting for the Replit publish. |
 | 2 Website | **done, tested locally** in the browser on desktop and mobile. The smoke test now has 15 checks. |
-| 3 WF-B chat | next |
-| 4 WF-A + ElevenLabs · 5 Admin · 6 P1 | pending |
+| 3 WF-B chat | **workflow and prompt ready.** Tool requests tested against the local API. Import into n8n with [n8n/README.md](n8n/README.md). Not yet run in a real n8n. |
+| 4 WF-A + ElevenLabs | next |
+| 5 Admin · 6 P1 | pending |
 
 ## Code map
 
@@ -30,6 +31,10 @@ public/index.html      website (plain HTML/CSS/JS, no build step); js/site.js, c
 public/img/            neutral SVG illustrations (replace with royalty-free photos if you like)
 scripts/smoke.js       automated booking tests against any URL
 scripts/local.js       local Postgres + app for laptop testing
+scripts/build-n8n.js   generates the n8n workflow JSON in n8n/ (npm run build:n8n)
+scripts/check-n8n.js   checks a workflow file and replays its tool requests (npm run check:n8n)
+prompts/               AI agent system prompts (chat now, voice in stage 4)
+n8n/                   importable workflows + setup guide (n8n/README.md)
 ```
 
 ---
@@ -122,6 +127,22 @@ Open `https://<app-name>.replit.app` on a laptop **and** a phone, and run these 
 The "Chat with us" button appears once `PUBLIC_CHAT_URL` is set (stage 3), and the voice widget once `ELEVENLABS_AGENT_ID` is set (stage 4). Both are set in the deployment secrets, and you republish afterwards.
 
 **Pre-opened demo tab:** `https://<app-name>.replit.app/?check_in=YYYY-MM-DD&check_out=YYYY-MM-DD&guests=2` fills in the dates and runs the search on load. Use it as a backup if typing dates on stage is risky.
+
+---
+
+## Stage 3: customer chat in n8n (Member 4, about 20 min)
+
+Follow [n8n/README.md](n8n/README.md). In short:
+1. Create a Header Auth credential with `X-Service-Key` = `SERVICE_KEY_CHAT`.
+2. Import `n8n/WF-B-chat.json`.
+3. Set `base_url` in the Config node, select the credentials, and pick the AI model.
+4. Run the 8 chat tests in the editor.
+5. Publish, then put the production chat URL in the Replit deployment secret `PUBLIC_CHAT_URL` and republish.
+
+Check the workflow's tool requests against the published app from a laptop:
+```powershell
+$env:SERVICE_KEY_CHAT="<value>"; npm run check:n8n -- n8n/WF-B-chat.json https://<app-name>.replit.app
+```
 
 ---
 

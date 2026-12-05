@@ -189,6 +189,10 @@ async function main() {
     expectError(await availability({ check_in: W, check_out: addDays(W, 1), room_type: 'Presidential Suite' }), 400, 'INVALID_ROOM_TYPE', 'unknown room type');
     const tool = await call('POST', '/api/tools/check-availability', { key: SERVICE_KEY_CHAT, body: { check_in: addDays(today, -2), check_out: today } });
     expect(tool.status === 200 && tool.json.ok === false && tool.json.error_code === 'PAST_DATE', 'tool errors must be HTTP 200 + ok:false', tool.json);
+    // AI agents sometimes send "any" instead of leaving room_type empty (API_CONTRACT v1.3).
+    const any = await call('POST', '/api/tools/check-availability', { key: SERVICE_KEY_CHAT,
+      body: { check_in: W, check_out: addDays(W, 1), number_of_guests: '2', room_type: 'any' } });
+    expect(any.status === 200 && any.json.ok === true && any.json.requested_room_type === null, 'room_type "any" should mean no preference', any.json);
   });
 
   await test('validation: capacity exceeded and missing contact information', async () => {

@@ -91,7 +91,7 @@ router.get('/hotel-info', async (req, res) => {
 /** Shared by the website and the AI tool endpoint. */
 export async function availabilityFromBody(body) {
   requireFields(body, ['check_in', 'check_out']);
-  const roomType = parseRoomType(body.room_type);
+  const roomType = parseRoomType(body.room_type, { allowAny: true });
   const today = todayISO();
   const stay = parseStay(body.check_in, body.check_out, { today });
   const guests = parseGuests(body.number_of_guests, 1);

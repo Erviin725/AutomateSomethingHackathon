@@ -1,10 +1,11 @@
-# Hotel Premium — API Contract v1.2
+# Hotel Premium — API Contract v1.3
 
 The Replit app is the only code that reads or writes reservations. The website, the admin dashboard, n8n (chat, voice tools, Excel sync) and ElevenLabs all build against this file. To change it, get the team to agree, bump the version and commit the change before you write any code against it.
 
 Changelog:
 - v1.1 — `GET /api/health` adds `config`, which shows which secrets are set (booleans only, never values), and `db_error`, present only when the database is down. Both are additive.
 - v1.2 — New `GET /api/site-config` (public website settings). Room `image_url` values now point to `.svg` placeholders.
+- v1.3 — On availability calls only, `room_type` values such as `"any"`, `"all"` or `"no preference"` now mean no preference, the same as leaving it empty. Additive. Creating a reservation still needs a real room type.
 
 ---
 
@@ -33,7 +34,7 @@ Changelog:
 
 AI agents make small format mistakes, so the server normalizes the following inputs instead of rejecting them:
 
-- **`room_type`**: accepts the code or the name. Case, spaces, `-`, `_` and a trailing word "room" are ignored, so `"double standard balcony room"` becomes `DOUBLE_STANDARD_BALCONY`. Only exact matches count. There is no fuzzy guessing.
+- **`room_type`**: accepts the code or the name. Case, spaces, `-`, `_` and a trailing word "room" are ignored, so `"double standard balcony room"` becomes `DOUBLE_STANDARD_BALCONY`. Only exact matches count. There is no fuzzy guessing. On availability calls, `"any"`, `"all"`, `"none"`, `"either"`, `"no preference"`, `"n/a"` and similar mean no preference, like an empty value. On create calls they return `INVALID_ROOM_TYPE`.
 - **Dates**: `YYYY-MM-DD` is accepted. A full ISO timestamp is cut to its date part. `MM-DD` without a year means the next future occurrence: `check_in` becomes the first such date ≥ today and `check_out` the first one after `check_in`. Every response returns the normalized dates, and the agent reads those back to the guest.
 - **`number_of_guests`**: accepts an integer or a numeric string (`"2"`).
 - **`guest_email`**: trimmed, internal spaces removed and lowercased before validation.
