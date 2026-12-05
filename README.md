@@ -13,8 +13,9 @@ One Replit app holds the reservation database, the booking service, the REST API
 | 1 Schema, booking service, API, smoke test | **done, tested locally**. Waiting for the Replit publish. |
 | 2 Website | **done, tested locally** in the browser on desktop and mobile. The smoke test now has 15 checks. |
 | 3 WF-B chat | **workflow and prompt ready.** Tool requests tested against the local API. Import into n8n with [n8n/README.md](n8n/README.md). Not yet run in a real n8n. |
-| 4 WF-A + ElevenLabs | next |
-| 5 Admin · 6 P1 | pending |
+| 4 WF-A + ElevenLabs | **workflow, voice prompt and tool configs ready.** The requests ElevenLabs will send were replayed locally through a simulated WF-A and straight to the API (Plan B), and the widget embed was checked in the browser. Set up with [n8n/README.md](n8n/README.md#wf-a-voice-tools) and [elevenlabs/README.md](elevenlabs/README.md). Not yet run in a real n8n or ElevenLabs. |
+| 5 Admin | next |
+| 6 P1 | pending |
 
 ## Code map
 
@@ -31,10 +32,13 @@ public/index.html      website (plain HTML/CSS/JS, no build step); js/site.js, c
 public/img/            neutral SVG illustrations (replace with royalty-free photos if you like)
 scripts/smoke.js       automated booking tests against any URL
 scripts/local.js       local Postgres + app for laptop testing
-scripts/build-n8n.js   generates the n8n workflow JSON in n8n/ (npm run build:n8n)
-scripts/check-n8n.js   checks a workflow file and replays its tool requests (npm run check:n8n)
-prompts/               AI agent system prompts (chat now, voice in stage 4)
-n8n/                   importable workflows + setup guide (n8n/README.md)
+scripts/build-integrations.js  generates n8n/*.json and elevenlabs/tools/*.json (npm run build:integrations)
+scripts/check-n8n.js   checks a workflow file and replays its requests to the API (npm run check:n8n)
+scripts/check-voice.js plays ElevenLabs: sends the tool requests through n8n or to the API (npm run check:voice)
+scripts/samples.js     sample tool arguments shared by the two check scripts
+prompts/               AI agent system prompts (chat, voice)
+n8n/                   importable workflows WF-B and WF-A + setup guide (n8n/README.md)
+elevenlabs/            voice agent setup guide + the 3 webhook tool definitions (elevenlabs/README.md)
 ```
 
 ---
@@ -146,6 +150,28 @@ $env:SERVICE_KEY_CHAT="<value>"; npm run check:n8n -- n8n/WF-B-chat.json https:/
 
 ---
 
+## Stage 4: voice receptionist (Member 1 + Member 2, about 45 min)
+
+**Member 1: n8n WF-A.** Follow [n8n/README.md → WF-A](n8n/README.md#wf-a-voice-tools). In short:
+1. Create two Header Auth credentials:
+   - `X-Webhook-Secret` = `N8N_VOICE_WEBHOOK_SECRET` (from `npm run gen-secrets`)
+   - `X-Service-Key` = `SERVICE_KEY_VOICE`
+2. Import `n8n/WF-A-voice-tools.json`, set `base_url` in Config, and select the credentials.
+3. Publish. Hand the **production** webhook base URL to Member 2: `https://<instance>.app.n8n.cloud/webhook/hotel-premium`.
+4. Test it from a laptop:
+```powershell
+$env:N8N_VOICE_WEBHOOK_SECRET="<value>"; npm run check:voice -- https://<instance>.app.n8n.cloud/webhook/hotel-premium
+```
+
+**Member 2: ElevenLabs agent.** Follow [elevenlabs/README.md](elevenlabs/README.md). In short:
+1. Create the agent: first message, the prompt from `prompts/voice-agent-system-prompt.md`, time zone **Europe/Skopje**.
+2. Create the webhook secret, then add the three webhook tools. Each uses the production URL, a 20 s timeout and the `X-Webhook-Secret` header, with `conversation_id` = `system__conversation_id`.
+3. Make the agent public, and add `<app-name>.replit.app` to its allowlist.
+4. Put the agent ID in the Replit deployment secret `ELEVENLABS_AGENT_ID`, then republish. The voice button appears on the website.
+5. Run the 10 test calls. Prepare **Plan B**: the tools pointed straight at `https://<app-name>.replit.app/api/tools/<endpoint>` with the `X-Service-Key` header.
+
+---
+
 ## Local testing (laptop, no Docker)
 
 ```powershell
@@ -155,7 +181,7 @@ Fresh local database, app on port 5055, smoke test, then stop:
 ```powershell
 npm run test:local
 ```
-Persistent local app on http://localhost:5000 (admin password `local-admin`, chat key `local-chat-key`):
+Persistent local app on http://localhost:5000 (admin password `local-admin`, chat key `local-chat-key`, voice key `local-voice-key`):
 ```powershell
 npm run dev:local
 ```

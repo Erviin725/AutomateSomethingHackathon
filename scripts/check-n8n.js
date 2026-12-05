@@ -1,16 +1,18 @@
-// Checks an n8n workflow file before import. With a base URL it also sends each HTTP tool's request
-// to the API with sample values, built from the workflow's own expressions exactly as n8n would
-// (only the AI model's choices are replaced by fixed samples).
+// Checks an n8n workflow file before import. With a base URL it also sends the requests the workflow
+// would send to the Replit API, built from the workflow's own expressions exactly as n8n would.
+// Only the AI model's choices (WF-B) or the ElevenLabs body (WF-A) are replaced by fixed samples.
 //
 //   npm run check:n8n -- n8n/WF-B-chat.json                                  structure only, prints the requests
 //   npm run check:n8n -- n8n/WF-B-chat.json https://<app>.replit.app         + calls the read-only tools
 //   npm run check:n8n -- n8n/WF-B-chat.json https://<app>.replit.app --book  + creates ONE test reservation
+//   npm run check:n8n -- n8n/WF-A-voice-tools.json https://<app>.replit.app  same for the voice workflow
 //
-// The API calls need SERVICE_KEY_CHAT in the environment. --book makes a real reservation for
-// "Check Script": use it locally, or on the published app only before a demo reset.
+// The API calls need SERVICE_KEY_CHAT (WF-B) or SERVICE_KEY_VOICE (WF-A) in the environment. --book
+// makes a real reservation for "Check Script": use it locally, or on the published app only before a reset.
 
 import fs from 'node:fs';
-import { todayISO, addDays } from '../server/dates.js';
+import { TOOLS } from './build-integrations.js';
+import { SAMPLES } from './samples.js';
 
 const args = process.argv.slice(2);
 const file = args.find((a) => a.endsWith('.json'));
@@ -130,15 +132,6 @@ if (credsNeeded.length) console.log(`\nCredentials to select after import:\n${cr
 
 // ---------------------------------------------------------------- tool requests
 const tools = nodes.filter((n) => n.type === 'n8n-nodes-base.httpRequestTool');
-const checkIn = addDays(todayISO(), 200);
-const SAMPLES = {
-  check_availability: { check_in: checkIn, check_out: addDays(checkIn, 2), number_of_guests: 2 },
-  get_hotel_information: { topic: 'breakfast' },
-  create_reservation: {
-    room_type: 'Double Standard', check_in: checkIn, check_out: addDays(checkIn, 2), number_of_guests: 2,
-    guest_name: 'Check Script', guest_email: 'check-script@example.com', guest_phone: '+389 70 000 000',
-  },
-};
 const nodeData = {
   Config: { base_url: base || 'https://YOUR-APP-NAME.replit.app' },
   [trigger?.name || 'When chat message received']: { sessionId: `check-script-${Date.now()}`, chatInput: 'hello' },
@@ -148,7 +141,7 @@ const $ = (name) => {
   return { first: () => ({ json: nodeData[name] }), item: { json: nodeData[name] } };
 };
 
-function evaluate(template, toolName) {
+function evaluate(template, { toolName, json } = {}) {
   if (typeof template !== 'string' || !template.startsWith('=')) return template;
   const $fromAI = (key, _desc, type = 'string', defaultValue) => {
     const sample = SAMPLES[toolName]?.[key];
@@ -156,7 +149,7 @@ function evaluate(template, toolName) {
     if (defaultValue !== undefined) return defaultValue; // the model left an optional field out
     throw new Error(`no sample value for $fromAI('${key}') in ${toolName}`);
   };
-  const run = (expr) => new Function('$', '$fromAI', `return (${expr});`)($, $fromAI);
+  const run = (expr) => new Function('$', '$fromAI', '$json', `return (${expr});`)($, $fromAI, json);
   const body = template.slice(1);
   const whole = body.match(/^\{\{([\s\S]*)\}\}$/);
   if (whole && !whole[1].includes('{{')) return run(whole[1]); // keeps numbers as numbers, like n8n
@@ -164,29 +157,82 @@ function evaluate(template, toolName) {
 }
 
 const requests = [];
+
+// WF-B style: HTTP Request tools attached to an AI Agent.
 for (const t of tools) {
   const p = t.parameters;
   if (!p.toolDescription) fail(`${t.name}: no toolDescription`);
   if (p.authentication !== 'genericCredentialType' || p.genericAuthType !== 'httpHeaderAuth') fail(`${t.name}: must use Header Auth credentials`);
   try {
-    const url = evaluate(p.url, t.name);
+    const url = evaluate(p.url, { toolName: t.name });
     const bodyObj = {};
-    for (const { name, value } of p.bodyParameters?.parameters || []) bodyObj[name] = evaluate(value, t.name);
-    requests.push({ tool: t.name, method: p.method || 'GET', url, body: bodyObj });
+    for (const { name, value } of p.bodyParameters?.parameters || []) bodyObj[name] = evaluate(value, { toolName: t.name });
+    requests.push({ tool: t.name, method: p.method || 'GET', url, body: bodyObj, keyEnv: 'SERVICE_KEY_CHAT' });
   } catch (err) {
     fail(`${t.name}: ${err.message}`);
   }
 }
 
+// WF-A style: Webhook → Set nodes → HTTP Request → Respond to Webhook. The webhook receives the
+// body ElevenLabs sends (built here from the shared tool definitions), so this replays that path.
+const toolByEndpoint = Object.fromEntries(TOOLS.map((t) => [t.endpoint, t]));
+const webhooks = nodes.filter((n) => n.type === 'n8n-nodes-base.webhook');
+if (webhooks.length) console.log('\nWebhook paths after publishing (production URLs start with /webhook/, not /webhook-test/):');
+for (const h of webhooks) {
+  const p = h.parameters;
+  console.log(`  ${h.name.padEnd(30)} POST /webhook/${p.path}`);
+  if (p.httpMethod !== 'POST') fail(`${h.name}: httpMethod must be POST`);
+  if (p.authentication !== 'headerAuth') fail(`${h.name}: must be protected with Header Auth`);
+  if (p.responseMode !== 'responseNode') fail(`${h.name}: responseMode must be responseNode`);
+  if (!UUID.test(h.webhookId || '')) fail(`${h.name}: missing webhookId`);
+  const tool = toolByEndpoint[String(p.path || '').split('/').pop()];
+  if (!tool) { fail(`${h.name}: path "${p.path}" does not end in a tool endpoint`); continue; }
+
+  let item = { headers: {}, params: {}, query: {}, body: { conversation_id: `conv_check_${Date.now()}`, ...SAMPLES[tool.name] } };
+  let current = h.name;
+  let http = null;
+  const seen = new Set();
+  try {
+    while (current && !seen.has(current)) {
+      seen.add(current);
+      const next = wf.connections[current]?.main?.[0]?.[0]?.node;
+      const node = next && byName.get(next);
+      if (!node) break;
+      if (node.type === 'n8n-nodes-base.set') {
+        const assigned = {};
+        for (const a of node.parameters.assignments?.assignments || []) assigned[a.name] = evaluate(a.value, { json: item });
+        if (node.name === 'Config' && base) assigned.base_url = base;
+        item = node.parameters.includeOtherFields ? { ...item, ...assigned } : assigned;
+      } else if (node.type === 'n8n-nodes-base.httpRequest') {
+        http = node;
+        break;
+      }
+      current = next;
+    }
+    if (!http) { fail(`${h.name}: no HTTP Request node downstream`); continue; }
+    const outs = wf.connections[http.name]?.main || [];
+    const responds = (output) => (output || []).some((c) => byName.get(c.node)?.type === 'n8n-nodes-base.respondToWebhook');
+    if (!responds(outs[0])) fail(`${http.name}: success output must end in Respond to Webhook`);
+    if (http.onError === 'continueErrorOutput' && !responds(outs[1])) fail(`${http.name}: error output must end in Respond to Webhook`);
+    if (!http.parameters.options?.response?.response?.neverError) warn(`${http.name}: neverError is off, so API error bodies won't reach the voice agent`);
+    const url = evaluate(http.parameters.url, { json: item });
+    const rawBody = evaluate(http.parameters.jsonBody, { json: item });
+    const body = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody;
+    requests.push({ tool: tool.name, method: http.parameters.method || 'GET', url, body, keyEnv: 'SERVICE_KEY_VOICE' });
+  } catch (err) {
+    fail(`${h.name}: ${err.message}`);
+  }
+}
+
 if (requests.length) {
-  console.log('\nRequests n8n will send (model choices replaced by samples):');
+  console.log('\nRequests n8n will send to the API (model choices replaced by samples):');
   for (const r of requests) console.log(`  ${r.tool}: ${r.method} ${r.url}\n    ${JSON.stringify(r.body)}`);
 }
 
 async function send(r) {
   const res = await fetch(r.url, {
     method: r.method,
-    headers: { 'Content-Type': 'application/json', 'X-Service-Key': process.env.SERVICE_KEY_CHAT || '' },
+    headers: { 'Content-Type': 'application/json', 'X-Service-Key': process.env[r.keyEnv] || '' },
     body: JSON.stringify(r.body),
   });
   const text = await res.text();
@@ -196,7 +242,8 @@ async function send(r) {
 }
 
 if (base && errors.length === 0) {
-  if (!process.env.SERVICE_KEY_CHAT) fail('SERVICE_KEY_CHAT is not set, so the tool calls cannot be tested');
+  const missingKeys = [...new Set(requests.map((r) => r.keyEnv))].filter((k) => !process.env[k]);
+  if (missingKeys.length) fail(`${missingKeys.join(', ')} not set, so the API calls cannot be tested`);
   else {
     console.log(`\nCalling ${base} …`);
     for (const r of requests) {
@@ -204,9 +251,12 @@ if (base && errors.length === 0) {
         console.log('  create_reservation: skipped (add --book to create one test reservation)');
         continue;
       }
+      const t0 = Date.now();
       const res = await send(r);
+      const ms = Date.now() - t0;
       const line = res.json?.summary || res.json?.message || (res.json?.matched ? `${res.json.matched.length} matched item(s)` : res.text.slice(0, 120));
-      console.log(`  ${res.status === 200 && res.json?.ok ? '✓' : '✗'} ${r.tool}: HTTP ${res.status}, ok=${res.json?.ok} · ${line}`);
+      console.log(`  ${res.status === 200 && res.json?.ok ? '✓' : '✗'} ${r.tool}: HTTP ${res.status}, ok=${res.json?.ok}, ${ms} ms · ${line}`);
+      if (res.json?.reservation?.source) console.log(`    recorded source: ${res.json.reservation.source}`);
       if (res.status !== 200 || !res.json || res.json.ok !== true) fail(`${r.tool}: expected HTTP 200 with ok:true`);
       if (r.tool === 'create_reservation' && res.json?.ok) {
         const again = await send(r);

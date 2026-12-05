@@ -1,0 +1,36 @@
+{
+  "tool_config": {
+    "type": "webhook",
+    "name": "get_hotel_information",
+    "description": "Hotel facts and policies: address, check-in and check-out times, reception hours and contact, breakfast, Wi-Fi, parking, payment, cancellation, children, pets, smoking. Returns matched items for the topic plus all items. Answer only from what it returns.",
+    "response_timeout_secs": 20,
+    "pre_tool_speech": "force",
+    "api_schema": {
+      "url": "https://YOUR-N8N-INSTANCE.app.n8n.cloud/webhook/hotel-premium/hotel-info",
+      "method": "POST",
+      "content_type": "application/json",
+      "request_headers": {
+        "X-Webhook-Secret": {
+          "secret_id": "REPLACE_WITH_YOUR_SECRET_ID"
+        }
+      },
+      "request_body_schema": {
+        "type": "object",
+        "description": "Body for the get_hotel_information tool. Sent unchanged to the Hotel Premium API.",
+        "required": [
+          "conversation_id"
+        ],
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "dynamic_variable": "system__conversation_id"
+          },
+          "topic": {
+            "type": "string",
+            "description": "Short topic the guest asked about, e.g. breakfast, parking, pets, check-in, cancellation, contact. Empty for everything."
+          }
+        }
+      }
+    }
+  }
+}

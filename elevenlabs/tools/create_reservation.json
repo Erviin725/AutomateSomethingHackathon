@@ -1,0 +1,78 @@
+{
+  "tool_config": {
+    "type": "webhook",
+    "name": "create_reservation",
+    "description": "Books ONE room. Call only after the guest has explicitly confirmed your booking summary and a fresh check_availability shows the room type available. Success only when ok is true and reservation.reservation_id is present. ok:false means NOT booked (NO_AVAILABILITY includes alternatives). Repeating the exact same request never creates a second booking.",
+    "response_timeout_secs": 20,
+    "pre_tool_speech": "force",
+    "interruption_mode": "disable_during_tool",
+    "api_schema": {
+      "url": "https://YOUR-N8N-INSTANCE.app.n8n.cloud/webhook/hotel-premium/create-reservation",
+      "method": "POST",
+      "content_type": "application/json",
+      "request_headers": {
+        "X-Webhook-Secret": {
+          "secret_id": "REPLACE_WITH_YOUR_SECRET_ID"
+        }
+      },
+      "request_body_schema": {
+        "type": "object",
+        "description": "Body for the create_reservation tool. Sent unchanged to the Hotel Premium API.",
+        "required": [
+          "conversation_id",
+          "room_type",
+          "check_in",
+          "check_out",
+          "number_of_guests",
+          "guest_name",
+          "guest_email",
+          "guest_phone"
+        ],
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "dynamic_variable": "system__conversation_id"
+          },
+          "room_type": {
+            "type": "string",
+            "description": "Room type: Double Standard Balcony, Double Standard, Double Business Economy, Single Business Economy.",
+            "enum": [
+              "Double Standard Balcony",
+              "Double Standard",
+              "Double Business Economy",
+              "Single Business Economy"
+            ]
+          },
+          "check_in": {
+            "type": "string",
+            "description": "Arrival date as YYYY-MM-DD, the same as in the confirmed summary."
+          },
+          "check_out": {
+            "type": "string",
+            "description": "Departure date as YYYY-MM-DD, the same as in the confirmed summary."
+          },
+          "number_of_guests": {
+            "type": "integer",
+            "description": "Number of guests in this room."
+          },
+          "guest_name": {
+            "type": "string",
+            "description": "Full name as confirmed by the guest."
+          },
+          "guest_email": {
+            "type": "string",
+            "description": "Email exactly as the guest confirmed it."
+          },
+          "guest_phone": {
+            "type": "string",
+            "description": "Phone number, with country code if the guest gave one."
+          },
+          "room_sequence": {
+            "type": "integer",
+            "description": "1 normally. 2, 3, ... only when the same guest books another room of the same type for the same dates in this conversation."
+          }
+        }
+      }
+    }
+  }
+}

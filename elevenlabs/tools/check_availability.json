@@ -1,0 +1,57 @@
+{
+  "tool_config": {
+    "type": "webhook",
+    "name": "check_availability",
+    "description": "Live availability and prices for a stay. Call it whenever the guest asks about availability or prices, whenever the dates, guests or room type change, and again right before create_reservation. Returns all four room types (rooms_left, available, price_per_night, total_price), the normalized dates with weekdays (check_in_display, check_out_display), nights, alternatives and a summary. On a problem it returns ok:false with a message.",
+    "response_timeout_secs": 20,
+    "pre_tool_speech": "force",
+    "api_schema": {
+      "url": "https://YOUR-N8N-INSTANCE.app.n8n.cloud/webhook/hotel-premium/check-availability",
+      "method": "POST",
+      "content_type": "application/json",
+      "request_headers": {
+        "X-Webhook-Secret": {
+          "secret_id": "REPLACE_WITH_YOUR_SECRET_ID"
+        }
+      },
+      "request_body_schema": {
+        "type": "object",
+        "description": "Body for the check_availability tool. Sent unchanged to the Hotel Premium API.",
+        "required": [
+          "conversation_id",
+          "check_in",
+          "check_out",
+          "number_of_guests"
+        ],
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "dynamic_variable": "system__conversation_id"
+          },
+          "check_in": {
+            "type": "string",
+            "description": "Arrival date as YYYY-MM-DD. If the guest gave no year, MM-DD is accepted and the server picks the next future date."
+          },
+          "check_out": {
+            "type": "string",
+            "description": "Departure date as YYYY-MM-DD (the day the guest leaves, not the last night). MM-DD is accepted."
+          },
+          "number_of_guests": {
+            "type": "integer",
+            "description": "Number of guests in ONE room: 1 or 2."
+          },
+          "room_type": {
+            "type": "string",
+            "description": "The room type the guest asked for, if any: Double Standard Balcony, Double Standard, Double Business Economy, Single Business Economy. Leave it empty to see every type.",
+            "enum": [
+              "Double Standard Balcony",
+              "Double Standard",
+              "Double Business Economy",
+              "Single Business Economy"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

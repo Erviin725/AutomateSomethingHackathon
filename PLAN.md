@@ -27,10 +27,10 @@ hotel-premium/
   API_CONTRACT.md  PLAN.md  .env.example
   server/        index.js, db.js (schema + seed), booking.js (all booking logic), routes/*.js
   public/        index.html (website), admin.html, css/, js/, img/
-  scripts/       smoke.js
+  scripts/       smoke.js, local.js, build-integrations.js (generates n8n/ + elevenlabs/tools/), check-n8n.js, check-voice.js
   n8n/           WF-A-voice-tools.json, WF-B-chat.json, WF-C-excel-sync.json, README.md (setup + credentials)
-  elevenlabs/    system-prompt.md, tools.md
-  prompts/       chat-agent-system-prompt.md
+  elevenlabs/    README.md (agent setup, Plan B), tools/*.json (the 3 webhook tools)
+  prompts/       chat-agent-system-prompt.md, voice-agent-system-prompt.md
   demo/          DEMO_SCRIPT.md, CHECKLIST.md, TROUBLESHOOTING.md, manual-calendar-before.xlsx
 ```
 
