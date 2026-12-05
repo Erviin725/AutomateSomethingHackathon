@@ -32,6 +32,8 @@ Credentials are not in the files. After import, each node that needs one says wh
 
 ## WF-B: customer chat
 
+> **Your live WF-B differs from this file.** You changed its model in n8n to the **Microsoft Foundry Chat Model**. [WF-B-chat.json](WF-B-chat.json) still has the Anthropic Chat Model node. Re-importing it would put Anthropic back. To change the chat prompt, paste it into the live workflow (the second option under [Changing the chat prompt later](#changing-the-chat-prompt-later)). To bring the repo up to date, export the live WF-B (**⋯ → Download**; credentials aren't included) and send it to me. I'll update the generator from it rather than guess the Foundry node's settings.
+
 ### What it does
 
 ```
@@ -114,7 +116,7 @@ Add `--book` to also create one test reservation for "Check Script" and send it 
 ### Changing the chat prompt later
 
 Edit [prompts/chat-agent-system-prompt.md](../prompts/chat-agent-system-prompt.md), run `npm run build:integrations` and commit. Then do one of these:
-- **Re-import.** First delete or unpublish the old copy. Both copies share one chat webhook ID, and n8n refuses to publish two workflows on the same path. Because the ID stays the same, the chat URL and `PUBLIC_CHAT_URL` don't change.
+- **Re-import.** Not while the live workflow uses Microsoft Foundry (see the note at the top of WF-B), because the file would switch the model back to Anthropic. First delete or unpublish the old copy. Both copies share one chat webhook ID, and n8n refuses to publish two workflows on the same path. Because the ID stays the same, the chat URL and `PUBLIC_CHAT_URL` don't change.
 - **Paste the prompt** into **AI Agent → Options → System Message**. The field must stay in **Expression** mode, otherwise today's date is not filled in.
 
 ---
@@ -136,6 +138,9 @@ POST create-reservation ─► Route → create-reservation ─┘              
 - The body includes `conversation_id` from ElevenLabs (`system__conversation_id`), so a retried `create_reservation` never books twice.
 - **Respond with API answer** returns the API's JSON with HTTP 200. Business problems such as "no rooms left" arrive as `ok:false` in that JSON, and the agent explains them.
 - If Replit can't be reached within 15 seconds, **Respond: booking system unreachable** answers `ok:false, error_code: UPSTREAM_UNAVAILABLE` with "nothing has been checked or booked". ElevenLabs waits up to 20 seconds, so the agent always gets an answer.
+  - For **create-reservation** that sentence can be wrong. If Replit was slow rather than down, it may finish the booking after n8n has stopped waiting.
+  - The voice prompt therefore treats `UPSTREAM_UNAVAILABLE` on a booking as uncertain. It retries once with the same details, which can't double-book, and never tells the guest "not booked" for sure.
+  - The workflow itself is unchanged.
 
 The Replit endpoints accept exactly the same body. That is what makes Plan B possible: the ElevenLabs tools can skip n8n by changing only their URL and header ([elevenlabs/README.md](../elevenlabs/README.md#plan-b-skip-n8n)).
 
