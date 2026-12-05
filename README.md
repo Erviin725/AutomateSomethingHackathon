@@ -10,9 +10,10 @@ One Replit app holds the reservation database, the booking service, the REST API
 | Stage | State |
 |---|---|
 | 0 Contract + plan | done |
-| 1 Schema, booking service, API, smoke test | **done, tested locally (14/14 checks)**. Waiting for the Replit publish. |
-| 2 Website | next |
-| 3 WF-B chat · 4 WF-A + ElevenLabs · 5 Admin · 6 P1 | pending |
+| 1 Schema, booking service, API, smoke test | **done, tested locally**. Waiting for the Replit publish. |
+| 2 Website | **done, tested locally** in the browser on desktop and mobile. The smoke test now has 15 checks. |
+| 3 WF-B chat | next |
+| 4 WF-A + ElevenLabs · 5 Admin · 6 P1 | pending |
 
 ## Code map
 
@@ -25,6 +26,8 @@ server/seed.js         demo seed + reset (reads DEMO_CHECK_IN / DEMO_CHECK_OUT)
 server/reports.js      admin stats, calendar, lists, export, hotel info
 server/auth.js         service keys (source = which key) + admin session cookie
 server/routes/*.js     public, tools (n8n/ElevenLabs), admin
+public/index.html      website (plain HTML/CSS/JS, no build step); js/site.js, css/site.css
+public/img/            neutral SVG illustrations (replace with royalty-free photos if you like)
 scripts/smoke.js       automated booking tests against any URL
 scripts/local.js       local Postgres + app for laptop testing
 ```
@@ -81,7 +84,7 @@ Or from a laptop in PowerShell:
 ```powershell
 $env:ADMIN_PASSWORD="<value>"; $env:SERVICE_KEY_CHAT="<value>"; npm run smoke -- https://<app-name>.replit.app
 ```
-Expect 14/14 passed, or 13/13 while the demo dates are not set yet, because the seed check is then skipped. The test **resets the demo data at the start and at the end**, so never run it during the live demo.
+Expect 15/15 passed, or 14/14 while the demo dates are not set yet, because the seed check is then skipped. The test **resets the demo data at the start and at the end**, so never run it during the live demo.
 
 **9. Look at the seed.** After the smoke test, `POST /api/availability` for the demo range must show:
 - Double Standard Balcony: `rooms_left: 1`
@@ -100,6 +103,25 @@ The smoke test checks this automatically when the demo dates are set.
 | Health shows `demo_range.in_future: false` | Set `DEMO_CHECK_IN` and `DEMO_CHECK_OUT` in the deployment, republish, then reset from the admin dashboard or run the smoke test. |
 | First request after a while is slow | It's on Autoscale, not Reserved VM. Switch, or `curl /api/health` before the demo. |
 | SSL or certificate error connecting to the database | Send us the `db_error` text from `/api/health`. |
+
+---
+
+## Stage 2: test the website (Member 3, about 15 min)
+
+Open `https://<app-name>.replit.app` on a laptop **and** a phone, and run these checks:
+
+1. Search the demo dates with 2 guests. Double Standard Balcony shows **Last room left**.
+2. Book that balcony room with the demo guest. The confirmation shows an `HP-xxxx` number and a room number. Press **Done**, and the balcony now shows **Fully booked**.
+3. Open the booking form for another room type and enter a broken email (`ana@`). A red message appears and nothing is booked.
+4. **Room taken while the form was open:**
+   - Open the booking form for a type with 1 room left.
+   - In a second tab, book that same room.
+   - Submit the first form. It says the room was just booked and shows what is still free.
+5. Reset the demo data afterwards with the smoke test, or with the admin Reset button from stage 5.
+
+The "Chat with us" button appears once `PUBLIC_CHAT_URL` is set (stage 3), and the voice widget once `ELEVENLABS_AGENT_ID` is set (stage 4). Both are set in the deployment secrets, and you republish afterwards.
+
+**Pre-opened demo tab:** `https://<app-name>.replit.app/?check_in=YYYY-MM-DD&check_out=YYYY-MM-DD&guests=2` fills in the dates and runs the search on load. Use it as a backup if typing dates on stage is risky.
 
 ---
 

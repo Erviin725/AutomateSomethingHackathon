@@ -1,9 +1,10 @@
-# Hotel Premium — API Contract v1.1
+# Hotel Premium — API Contract v1.2
 
 The Replit app is the only code that reads or writes reservations. The website, the admin dashboard, n8n (chat, voice tools, Excel sync) and ElevenLabs all build against this file. To change it, get the team to agree, bump the version and commit the change before you write any code against it.
 
 Changelog:
 - v1.1 — `GET /api/health` adds `config`, which shows which secrets are set (booleans only, never values), and `db_error`, present only when the database is down. Both are additive.
+- v1.2 — New `GET /api/site-config` (public website settings). Room `image_url` values now point to `.svg` placeholders.
 
 ---
 
@@ -111,7 +112,7 @@ Field rules:
   "price_per_night": 75,
   "total_rooms": 3,
   "description": "Double room with a private balcony overlooking the city.",
-  "image_url": "/img/rooms/double-standard-balcony.jpg"
+  "image_url": "/img/rooms/double-standard-balcony.svg"
 }
 ```
 
@@ -252,6 +253,14 @@ When the database is down, the response also contains `"db_error": "<first 200 c
 ---
 
 ## 5. Public endpoints (website)
+
+### `GET /api/site-config`
+
+Public settings the website needs. It has no secrets, works without the database, and returns `null` for unset values.
+```json
+{ "ok": true, "today": "2026-12-05", "chat_url": "https://<instance>.app.n8n.cloud/webhook/<id>/chat", "elevenlabs_agent_id": "agent_..." }
+```
+`chat_url` comes from `PUBLIC_CHAT_URL` and `elevenlabs_agent_id` from `ELEVENLABS_AGENT_ID`. `today` is in Europe/Skopje, and the date pickers use it as their earliest date.
 
 ### `GET /api/room-types`
 

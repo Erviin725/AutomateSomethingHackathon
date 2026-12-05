@@ -3,15 +3,164 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hotel Premium</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1rem; color: #1d2433; }
-    code { background: #f1f3f7; padding: 0.1rem 0.3rem; border-radius: 4px; }
-  </style>
+  <title>Hotel Premium — Skopje</title>
+  <meta name="description" content="Hotel Premium, Skopje (demonstration hotel). Check availability and book your room online. Payment at reception.">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
 </head>
 <body>
-  <h1>Hotel Premium</h1>
-  <p>The booking service is running. The public website arrives in stage 2.</p>
-  <p>Health check: <a href="/api/health"><code>/api/health</code></a></p>
+  <a class="skip-link" href="#search">Skip to booking</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/" aria-label="Hotel Premium home">
+        <span class="brand-mark" aria-hidden="true">HP</span>
+        <span class="brand-text">Hotel Premium<small>Skopje</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main">
+        <a href="#rooms">Rooms</a>
+        <a href="#facilities">Facilities</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="btn btn-outline chat-link" data-chat-link hidden target="_blank" rel="noopener" href="#">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg>
+        Chat with us
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">City-centre hotel · Skopje, North Macedonia</p>
+        <h1>A calm, comfortable base in the heart of Skopje</h1>
+        <p class="hero-lead">Twelve comfortable rooms in the city centre. Book online in a minute and pay at the hotel when you arrive.</p>
+      </div>
+
+      <div class="container">
+        <form id="search" class="search-card" novalidate>
+          <div class="field">
+            <label for="check-in">Check-in</label>
+            <input id="check-in" name="check_in" type="date" required>
+          </div>
+          <div class="field">
+            <label for="check-out">Check-out</label>
+            <input id="check-out" name="check_out" type="date" required>
+          </div>
+          <div class="field">
+            <label for="guests">Guests per room</label>
+            <select id="guests" name="number_of_guests">
+              <option value="1">1 guest</option>
+              <option value="2" selected>2 guests</option>
+            </select>
+          </div>
+          <button class="btn btn-primary btn-search" type="submit">Search availability</button>
+          <p class="search-note">More than 2 people? Each room is booked separately.</p>
+        </form>
+      </div>
+    </section>
+
+    <section id="results" class="section results" hidden aria-live="polite">
+      <div class="container">
+        <div id="results-alert" class="alert" role="alert" hidden></div>
+        <div class="results-head">
+          <h2>Available rooms</h2>
+          <p id="results-dates" class="results-dates"></p>
+        </div>
+        <div id="results-list" class="results-list"></div>
+        <div id="nearby" class="nearby" hidden>
+          <h3>Nearby dates with availability</h3>
+          <div id="nearby-list" class="nearby-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="rooms" class="section">
+      <div class="container">
+        <p class="eyebrow">Our rooms</p>
+        <h2>Four room types, one simple price</h2>
+        <p class="section-lead">Prices are per room, per night, and you pay at reception. You choose the room type and we assign your room.</p>
+        <div id="room-grid" class="room-grid"></div>
+      </div>
+    </section>
+
+    <section id="facilities" class="section section-tint">
+      <div class="container">
+        <p class="eyebrow">Facilities</p>
+        <h2>Everything you need for an easy stay</h2>
+        <div id="facility-grid" class="facility-grid"></div>
+        <div class="good-to-know">
+          <h3>Good to know</h3>
+          <dl id="policy-list" class="policy-list"></dl>
+        </div>
+      </div>
+    </section>
+
+    <section id="assistant" class="section assistant" hidden>
+      <div class="container assistant-inner">
+        <div>
+          <p class="eyebrow">Questions?</p>
+          <h2>Our AI receptionist is here around the clock</h2>
+          <p class="section-lead">Ask about rooms, breakfast or parking, check availability and book a room any time.</p>
+        </div>
+        <div class="assistant-actions">
+          <a class="btn btn-primary" data-chat-link hidden target="_blank" rel="noopener" href="#">Chat with us</a>
+          <p class="voice-hint" data-voice-hint hidden>Prefer to talk? Press the voice button at the bottom right of the page.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact" class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="brand brand-footer"><span class="brand-mark" aria-hidden="true">HP</span><span class="brand-text">Hotel Premium<small>Skopje</small></span></div>
+        <p class="demo-note">Demonstration hotel for the Automate Something hackathon. All hotel and guest details are fictional.</p>
+      </div>
+      <dl id="contact-list" class="contact-list"></dl>
+    </div>
+  </footer>
+
+  <dialog id="booking-dialog" class="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-body">
+      <button class="dialog-close" type="button" data-close aria-label="Close">&times;</button>
+
+      <div id="booking-view">
+        <h2 id="dialog-title">Complete your booking</h2>
+        <div id="booking-summary" class="booking-summary"></div>
+        <form id="booking-form" novalidate>
+          <div class="field">
+            <label for="guest-name">Full name</label>
+            <input id="guest-name" name="guest_name" autocomplete="name" required maxlength="100">
+          </div>
+          <div class="field">
+            <label for="guest-email">Email</label>
+            <input id="guest-email" name="guest_email" type="email" autocomplete="email" required maxlength="254">
+          </div>
+          <div class="field">
+            <label for="guest-phone">Phone number</label>
+            <input id="guest-phone" name="guest_phone" type="tel" autocomplete="tel" required placeholder="+389 70 123 456" maxlength="40">
+          </div>
+          <div id="booking-error" class="alert alert-error" role="alert" hidden></div>
+          <p class="pay-note">No card needed. You pay at reception when you arrive.</p>
+          <button id="booking-submit" class="btn btn-primary btn-block" type="submit">Confirm booking</button>
+        </form>
+      </div>
+
+      <div id="confirmation-view" hidden>
+        <div class="confirm-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        </div>
+        <h2>Booking confirmed</h2>
+        <p class="confirm-lead">Your reservation number</p>
+        <p id="confirm-id" class="confirm-id"></p>
+        <dl id="confirm-details" class="confirm-details"></dl>
+        <p class="pay-note">Payment at reception on arrival. Please keep your reservation number.</p>
+        <button class="btn btn-primary btn-block" type="button" data-close>Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/js/site.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ export const ROOM_TYPES = [
     price_per_night: 75,
     rooms: ['101', '102', '103'],
     description: 'Bright double room with a private balcony overlooking the city.',
-    image_url: '/img/rooms/double-standard-balcony.jpg',
+    image_url: '/img/rooms/double-standard-balcony.svg',
   },
   {
     code: 'DOUBLE_STANDARD',
@@ -18,7 +18,7 @@ export const ROOM_TYPES = [
     price_per_night: 65,
     rooms: ['104', '105', '106'],
     description: 'Comfortable double room with a queen-size bed and a work desk.',
-    image_url: '/img/rooms/double-standard.jpg',
+    image_url: '/img/rooms/double-standard.svg',
   },
   {
     code: 'DOUBLE_BUSINESS_ECONOMY',
@@ -27,7 +27,7 @@ export const ROOM_TYPES = [
     price_per_night: 55,
     rooms: ['201', '202', '203'],
     description: 'Compact, practical double room for short business stays.',
-    image_url: '/img/rooms/double-business-economy.jpg',
+    image_url: '/img/rooms/double-business-economy.svg',
   },
   {
     code: 'SINGLE_BUSINESS_ECONOMY',
@@ -36,7 +36,7 @@ export const ROOM_TYPES = [
     price_per_night: 40,
     rooms: ['204', '205', '206'],
     description: 'Quiet single room with everything a solo traveller needs.',
-    image_url: '/img/rooms/single-business-economy.jpg',
+    image_url: '/img/rooms/single-business-economy.svg',
   },
 ];
 

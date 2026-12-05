@@ -50,6 +50,16 @@ router.get('/health', async (req, res) => {
   });
 });
 
+// Public, non-secret settings for the website (chat link, voice widget, hotel "today").
+router.get('/site-config', (req, res) => {
+  res.json({
+    ok: true,
+    today: todayISO(),
+    chat_url: process.env.PUBLIC_CHAT_URL || null,
+    elevenlabs_agent_id: process.env.ELEVENLABS_AGENT_ID || null,
+  });
+});
+
 // Everything below needs the database.
 router.use((req, res, next) => (state.ready ? next() : next(dbUnavailable())));
 

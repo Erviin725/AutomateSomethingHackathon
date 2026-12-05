@@ -16,9 +16,10 @@ import { todayISO, addDays } from '../server/dates.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const mode = process.argv[2] === 'test' ? 'test' : 'dev';
-const dataDir = path.join(root, '.pg-local', 'data');
-const PG_PORT = 54329;
-const APP_PORT = mode === 'test' ? 5055 : 5000;
+// Separate clusters so `test:local` can run while `dev:local` is up.
+const dataDir = path.join(root, '.pg-local', mode === 'test' ? 'test-data' : 'data');
+const PG_PORT = mode === 'test' ? 54330 : 54329;
+const APP_PORT = mode === 'test' ? 5055 : Number(process.env.PORT) || 5000;
 const skipExclusion = process.env.HP_SKIP_EXCLUSION_CONSTRAINT === '1';
 const dbName = mode === 'test' ? `hotel_test_${skipExclusion ? 'nogist' : 'full'}` : 'hotel_dev';
 
@@ -110,6 +111,11 @@ async function main() {
   }
 
   if (mode === 'dev') {
+    child.on('exit', async (code) => {
+      console.error(`[local] app exited (code ${code}). Stopping local Postgres.`);
+      await pg.stop().catch(() => {});
+      process.exit(code || 1);
+    });
     console.log(`\n[local] App:    ${base}`);
     console.log(`[local] Admin password: ${LOCAL_ENV.ADMIN_PASSWORD}   Chat key: ${LOCAL_ENV.SERVICE_KEY_CHAT}`);
     console.log(`[local] Demo range: ${LOCAL_ENV.DEMO_CHECK_IN} → ${LOCAL_ENV.DEMO_CHECK_OUT}. Ctrl+C to stop.\n`);
@@ -124,11 +130,13 @@ async function main() {
   const code = await new Promise((resolve) => smoke.on('exit', resolve));
   console.log(`[local] app log: ${logFile}`);
   await stopAll();
+  process.exitCode = code ?? 1; // embedded-postgres hooks process.exit, so set exitCode too
   process.exit(code ?? 1);
 }
 
 main().catch(async (err) => {
-  console.error('[local] failed:', err);
+  console.error('[local] failed:', err?.message || err || `unknown error (is another local Postgres already using port ${PG_PORT}?)`);
   await pg.stop().catch(() => {});
+  process.exitCode = 1;
   process.exit(1);
 });

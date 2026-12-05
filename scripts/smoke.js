@@ -136,6 +136,22 @@ async function main() {
   const demo = health.demo_range || {};
   if (demo.check_in && demo.check_out && demo.check_in < addDays(W, 25) && demo.check_out > addDays(W, -5)) W = addDays(today, 290);
 
+  await test('website: page, scripts, styles, images and site config load', async () => {
+    const page = await fetch(`${BASE}/`, { signal: AbortSignal.timeout(20000) });
+    const html = await page.text();
+    expect(page.status === 200 && html.includes('/js/site.js') && html.includes('id="search"'), `home page wrong (HTTP ${page.status})`);
+    for (const asset of ['/js/site.js', '/css/site.css', '/img/hero.svg', '/img/rooms/double-standard-balcony.svg']) {
+      const r = await fetch(`${BASE}${asset}`, { signal: AbortSignal.timeout(20000) });
+      expect(r.status === 200, `${asset} returned HTTP ${r.status}`);
+    }
+    const cfg = await call('GET', '/api/site-config');
+    expect(cfg.json.ok && cfg.json.today === today, 'site-config wrong', cfg.json);
+    if (!cfg.json.chat_url) warnings.push('website: "Chat with us" is hidden until PUBLIC_CHAT_URL is set');
+    if (!cfg.json.elevenlabs_agent_id) warnings.push('website: voice widget is hidden until ELEVENLABS_AGENT_ID is set');
+    const types = await call('GET', '/api/room-types');
+    expect(types.json.ok && types.json.room_types.length === 4 && types.json.room_types.every((t) => t.total_rooms === 3), 'room-types wrong', types.json);
+  });
+
   await test('unauthorized: admin and tool endpoints reject missing/wrong credentials', async () => {
     expectError(await call('GET', '/api/admin/stats'), 401, 'UNAUTHORIZED', 'admin stats without session');
     expectError(await call('POST', '/api/admin/reset', { body: { confirm: 'RESET' } }), 401, 'UNAUTHORIZED', 'reset without session');
