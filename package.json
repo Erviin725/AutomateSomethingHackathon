@@ -15,7 +15,8 @@
     "gen-secrets": "node scripts/gen-secrets.js",
     "build:integrations": "node scripts/build-integrations.js",
     "check:n8n": "node scripts/check-n8n.js",
-    "check:voice": "node scripts/check-voice.js"
+    "check:voice": "node scripts/check-voice.js",
+    "build:excel-prop": "node scripts/build-excel-prop.js"
   },
   "dependencies": {
     "express": "4.22.3",

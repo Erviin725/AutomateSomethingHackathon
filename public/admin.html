@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Reception · Hotel Premium</title>
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/site.css">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+
+  <!-- Login -->
+  <main id="login-view" class="login-view" hidden>
+    <form id="login-form" class="login-card" novalidate>
+      <a class="brand" href="/" aria-label="Hotel Premium website">
+        <span class="brand-mark" aria-hidden="true">HP</span>
+        <span class="brand-text">Hotel Premium<small>Reception</small></span>
+      </a>
+      <h1>Staff sign-in</h1>
+      <div class="alert alert-error" id="login-error" role="alert" hidden></div>
+      <div class="field">
+        <label for="login-password">Password</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="login-submit">Sign in</button>
+      <a class="login-back" href="/">Back to the website</a>
+    </form>
+  </main>
+
+  <!-- Dashboard -->
+  <div id="dashboard-view" hidden>
+    <header class="site-header admin-header">
+      <div class="admin-container header-inner">
+        <a class="brand" href="/" target="_blank" rel="noopener" aria-label="Open the Hotel Premium website in a new tab">
+          <span class="brand-mark" aria-hidden="true">HP</span>
+          <span class="brand-text">Hotel Premium<small>Reception</small></span>
+        </a>
+        <p class="live-status" id="live-status" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span id="live-text">Loading…</span></p>
+        <div class="header-actions">
+          <button class="btn btn-outline btn-small" type="button" id="reset-open">Reset demo data</button>
+          <button class="btn btn-ghost btn-small" type="button" id="logout">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-container admin-main">
+      <div class="alert alert-error" id="page-error" role="alert" hidden></div>
+      <div class="alert" id="demo-warning" role="status" hidden></div>
+
+      <!-- Stats -->
+      <section class="stats" aria-label="Today">
+        <div class="stat"><span class="stat-label">Total rooms</span><strong class="stat-value" data-stat="total_rooms">–</strong></div>
+        <div class="stat stat-ok"><span class="stat-label">Available today</span><strong class="stat-value" data-stat="available_today">–</strong></div>
+        <div class="stat"><span class="stat-label">Occupied today</span><strong class="stat-value" data-stat="occupied_today">–</strong></div>
+        <div class="stat"><span class="stat-label">Arrivals today</span><strong class="stat-value" data-stat="arrivals_today">–</strong></div>
+        <div class="stat"><span class="stat-label">Departures today</span><strong class="stat-value" data-stat="departures_today">–</strong></div>
+        <div class="stat"><span class="stat-label">Upcoming reservations</span><strong class="stat-value" data-stat="upcoming_count">–</strong></div>
+      </section>
+
+      <!-- Calendar -->
+      <section class="panel calendar-panel" aria-labelledby="calendar-title">
+        <div class="calendar-toolbar">
+          <div class="calendar-title">
+            <h2 id="calendar-title">Reservation calendar</h2>
+            <p class="calendar-range" id="calendar-range"></p>
+          </div>
+          <div class="calendar-nav" role="group" aria-label="Calendar navigation">
+            <button class="btn btn-outline btn-small" type="button" data-nav="-7" aria-label="Previous week">&larr; Week</button>
+            <button class="btn btn-outline btn-small" type="button" data-nav="today">This week</button>
+            <button class="btn btn-outline btn-small" type="button" data-nav="7" aria-label="Next week">Week &rarr;</button>
+            <button class="btn btn-ghost btn-small" type="button" data-nav="demo" id="nav-demo" hidden>Demo dates</button>
+            <label class="goto">
+              <span>Go to</span>
+              <input type="date" id="goto-date" aria-label="Go to date">
+            </label>
+          </div>
+        </div>
+        <ul class="legend" aria-label="Colour by booking source">
+          <li><span class="swatch src-WEBSITE"></span>Website</li>
+          <li><span class="swatch src-AI_CHAT"></span>AI chat</li>
+          <li><span class="swatch src-AI_VOICE"></span>AI voice</li>
+          <li><span class="swatch src-ADMIN"></span>Reception (admin)</li>
+          <li class="legend-note">Each block covers the nights stayed. The check-out day stays empty.</li>
+        </ul>
+        <div class="cal-scroll" id="calendar" role="region" aria-label="Reservation calendar, rooms by date" tabindex="0">
+          <p class="cal-empty">Loading the calendar…</p>
+        </div>
+      </section>
+
+      <div class="lower-grid">
+        <!-- Upcoming -->
+        <section class="panel" aria-labelledby="upcoming-title">
+          <h2 id="upcoming-title">Next arrivals</h2>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th scope="col">Arrival</th><th scope="col">Guest</th><th scope="col">Room</th><th scope="col">Nights</th><th scope="col">Source</th><th scope="col">Reservation</th></tr></thead>
+              <tbody id="upcoming-body"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- By source -->
+        <section class="panel" aria-labelledby="sources-title">
+          <h2 id="sources-title">Reservations by source</h2>
+          <p class="panel-note">All confirmed reservations. "Today" counts bookings made today.</p>
+          <ul class="source-bars" id="source-bars"></ul>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reservation details -->
+  <dialog id="details-dialog" class="dialog dialog-wide" aria-labelledby="details-title">
+    <div class="dialog-body">
+      <button class="dialog-close" type="button" data-close aria-label="Close">&times;</button>
+      <div id="details-content"></div>
+    </div>
+  </dialog>
+
+  <!-- Reset -->
+  <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
+    <form class="dialog-body" id="reset-form" method="dialog">
+      <button class="dialog-close" type="button" data-close aria-label="Close">&times;</button>
+      <h2 id="reset-title">Reset demo data?</h2>
+      <p>This <strong>deletes every reservation</strong>, including bookings made today by the website, chat and voice, and loads the fictional seed again.</p>
+      <p id="reset-range" class="muted"></p>
+      <p class="muted">Never do this during the live demo. Run the smoke test afterwards.</p>
+      <div class="alert alert-error" id="reset-error" role="alert" hidden></div>
+      <div class="dialog-actions">
+        <button class="btn btn-danger" type="submit" id="reset-confirm">Reset demo data</button>
+        <button class="btn btn-outline" type="button" data-close>Keep current data</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>

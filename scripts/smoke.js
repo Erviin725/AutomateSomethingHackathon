@@ -136,11 +136,14 @@ async function main() {
   const demo = health.demo_range || {};
   if (demo.check_in && demo.check_out && demo.check_in < addDays(W, 25) && demo.check_out > addDays(W, -5)) W = addDays(today, 290);
 
-  await test('website: page, scripts, styles, images and site config load', async () => {
+  await test('website + admin page: pages, scripts, styles, images and site config load', async () => {
     const page = await fetch(`${BASE}/`, { signal: AbortSignal.timeout(20000) });
     const html = await page.text();
     expect(page.status === 200 && html.includes('/js/site.js') && html.includes('id="search"'), `home page wrong (HTTP ${page.status})`);
-    for (const asset of ['/js/site.js', '/css/site.css', '/img/hero.svg', '/img/rooms/double-standard-balcony.svg']) {
+    const adminPage = await fetch(`${BASE}/admin`, { signal: AbortSignal.timeout(20000) });
+    const adminHtml = await adminPage.text();
+    expect(adminPage.status === 200 && adminHtml.includes('/js/admin.js') && adminHtml.includes('id="login-form"'), `admin page wrong (HTTP ${adminPage.status})`);
+    for (const asset of ['/js/site.js', '/css/site.css', '/js/admin.js', '/css/admin.css', '/img/hero.svg', '/img/rooms/double-standard-balcony.svg']) {
       const r = await fetch(`${BASE}${asset}`, { signal: AbortSignal.timeout(20000) });
       expect(r.status === 200, `${asset} returned HTTP ${r.status}`);
     }
