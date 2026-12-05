@@ -30,6 +30,9 @@
     details: null, // reservation shown in the details dialog
     cancelOpen: false,
     busy: false,
+    rooms: [], // rooms from the last calendar response (number, type, max guests, price)
+    form: null, // open create/change form: { mode, reservation, idempotencyKey, initial }
+    hotelInfo: [],
   };
 
   // ------------------------------------------------------------ helpers
@@ -48,6 +51,14 @@
   }
   function skopjeToday() {
     return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Skopje', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  }
+  function uuid() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    const b = window.crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
   }
   const fmtDate = (iso, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts }).format(new Date(toUTC(iso)));
   const fmtShort = (iso) => fmtDate(iso, { weekday: 'short', day: 'numeric', month: 'short' }); // Fri 18 Dec
@@ -284,6 +295,11 @@
 
     const { days } = data;
     const n = days.length;
+    state.rooms = data.rooms;
+    const occupied = new Set();
+    for (const r of data.reservations) {
+      for (let d = r.check_in < data.from ? data.from : r.check_in; d < r.check_out && d < data.to; d = addDays(d, 1)) occupied.add(`${r.room_id}|${d}`);
+    }
     $('#calendar-range').textContent = n ? `${fmtLong(days[0].date)} – ${fmtLong(days[n - 1].date)}` : '';
     $('#goto-date').value = data.from;
 
@@ -303,7 +319,11 @@
       const typeStart = prevType !== null && room.room_type !== prevType ? ' type-start' : '';
       prevType = room.room_type;
       html.push(`<div class="cal-room${typeStart}" style="grid-row:${row};grid-column:1"><strong>${esc(room.room_number)}</strong><span>${esc(room.room_type_name)}</span></div>`);
-      days.forEach((d, c) => html.push(`<div class="cal-cell${dayClass(d)}${typeStart}" style="grid-row:${row};grid-column:${c + 2}"></div>`));
+      days.forEach((d, c) => {
+        const bookable = d.date >= data.today && !occupied.has(`${room.room_id}|${d.date}`);
+        const attrs = bookable ? ` data-room="${esc(room.room_number)}" data-date="${d.date}" title="Room ${esc(room.room_number)}, ${esc(fmtShort(d.date))}: click to book"` : '';
+        html.push(`<div class="cal-cell${dayClass(d)}${typeStart}${bookable ? ' is-bookable' : ''}" style="grid-row:${row};grid-column:${c + 2}"${attrs}></div>`);
+      });
     });
 
     for (const r of data.reservations) {
@@ -370,6 +390,7 @@
     let actions = '';
     if (r.status === 'CONFIRMED' && !state.cancelOpen) {
       actions = `<div class="dialog-actions">
+        <button class="btn btn-primary" type="button" data-action="change-start">Change…</button>
         <button class="btn btn-outline" type="button" data-action="cancel-start">Cancel reservation…</button>
         <button class="btn btn-ghost" type="button" data-close>Close</button></div>`;
     } else if (r.status === 'CONFIRMED') {
@@ -421,6 +442,12 @@
     const button = event.target.closest('[data-action]');
     if (!button || !state.details || state.busy) return;
     const action = button.dataset.action;
+    if (action === 'change-start') {
+      const reservation = state.details;
+      $('#details-dialog').close();
+      openForm('change', { reservation });
+      return;
+    }
     if (action === 'cancel-start') {
       state.cancelOpen = true;
       renderDetails();
@@ -464,6 +491,7 @@
 
   function openReset() {
     showAlert('#reset-error', '');
+    $('#reset-hotel-info').checked = false;
     const button = $('#reset-confirm');
     button.disabled = false;
     button.textContent = 'Reset demo data';
@@ -478,7 +506,8 @@
     const button = $('#reset-confirm');
     button.disabled = true;
     button.textContent = 'Resetting…';
-    const { json } = await api('/api/admin/reset', { method: 'POST', body: { confirm: 'RESET' } });
+    const includeHotelInfo = $('#reset-hotel-info').checked;
+    const { json } = await api('/api/admin/reset', { method: 'POST', body: { confirm: 'RESET', include_hotel_info: includeHotelInfo } });
     if (!json.ok) {
       button.disabled = false;
       button.textContent = 'Reset demo data';
@@ -489,10 +518,273 @@
     state.newIds.clear();
     state.suppressNew = true;
     state.calendarKey = '';
-    toast({ title: 'Demo data reset', text: `${plural(json.reservations_seeded, 'reservation')} loaded from the seed.` });
+    toast({ title: 'Demo data reset', text: `${plural(json.reservations_seeded, 'reservation')} loaded from the seed${includeHotelInfo ? ', hotel information restored' : ''}.` });
     for (const w of json.warnings || []) toast({ title: 'Check the demo dates', text: w, error: true, ms: 15_000 });
     loadHealth();
     refresh();
+  }
+
+  // ------------------------------------------------------------ new reservation / change reservation
+
+  const FIELD_LABELS = {
+    room_number: 'room', check_in: 'check-in', check_out: 'check-out', nights: 'nights', number_of_guests: 'guests',
+    price_per_night: 'price per night', total_price: 'total', guest_name: 'name', guest_email: 'email', guest_phone: 'phone', notes: 'notes',
+  };
+  const roomByNumber = (n) => state.rooms.find((r) => r.room_number === n);
+
+  function openForm(mode, { room = null, date = null, reservation = null } = {}) {
+    if (!state.rooms.length) {
+      toast({ title: 'Calendar not loaded yet', text: 'Try again in a moment.', error: true });
+      return;
+    }
+    const today = state.today || skopjeToday();
+    const checkIn = date || (state.from > today ? state.from : today);
+    state.form = {
+      mode,
+      reservation,
+      idempotencyKey: uuid(), // reused if the same form is submitted again, so a retry can't book twice
+      initial: mode === 'change'
+        ? { room_number: '', check_in: reservation.check_in, check_out: reservation.check_out, number_of_guests: reservation.number_of_guests,
+          guest_name: reservation.guest_name, guest_email: reservation.guest_email, guest_phone: reservation.guest_phone, notes: reservation.notes || '' }
+        : { room_number: room || state.rooms[0].room_number, check_in: checkIn, check_out: addDays(checkIn, 1), number_of_guests: 1,
+          guest_name: '', guest_email: '', guest_phone: '', notes: '' },
+    };
+    renderResForm();
+    const dialog = $('#form-dialog');
+    if (!dialog.open) dialog.showModal();
+    $(mode === 'create' && room ? '#f-name' : '#f-room').focus();
+  }
+
+  function renderResForm() {
+    const { mode, reservation: r, initial: v } = state.form;
+    const change = mode === 'change';
+    let rooms = '';
+    let group = null;
+    for (const room of state.rooms) {
+      if (change && room.room_number === r.room_number) continue;
+      if (room.room_type_name !== group) {
+        rooms += `${group ? '</optgroup>' : ''}<optgroup label="${esc(room.room_type_name)}">`;
+        group = room.room_type_name;
+      }
+      rooms += `<option value="${esc(room.room_number)}"${room.room_number === v.room_number ? ' selected' : ''}>${esc(room.room_number)} · ${esc(room.room_type_name)} · €${room.price_per_night}/night</option>`;
+    }
+    rooms += '</optgroup>';
+    const keep = change ? `<option value="" selected>Keep room ${esc(r.room_number)} (${esc(r.room_type_name)})</option>` : '';
+    const minDate = !change || r.check_in >= (state.today || '') ? ` min="${esc(state.today || '')}"` : '';
+
+    $('#res-form-content').innerHTML = `
+      <h2 id="form-title">${change ? `Change ${esc(r.reservation_id)}` : 'New reservation'}</h2>
+      <p class="muted form-intro">${change
+        ? 'Only the fields you change are sent. New dates or a new room are checked against every other booking.'
+        : 'Booked as source <strong>Reception</strong>. The room must be free for every night; the server checks this.'}</p>
+      <div class="alert alert-error" id="form-error" role="alert" hidden></div>
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="f-room">Room</label>
+          <select id="f-room" name="room_number">${keep}${rooms}</select>
+          ${change ? `<p class="field-hint">If new dates don't fit room ${esc(r.room_number)}, another free ${esc(r.room_type_name)} room is used.</p>` : ''}
+        </div>
+        <div class="field"><label for="f-check-in">Check-in</label><input type="date" id="f-check-in" name="check_in" value="${esc(v.check_in)}"${minDate} required></div>
+        <div class="field"><label for="f-check-out">Check-out</label><input type="date" id="f-check-out" name="check_out" value="${esc(v.check_out)}" required></div>
+        <div class="field"><label for="f-guests">Guests</label><select id="f-guests" name="number_of_guests"></select></div>
+        <div class="field"><span class="field-label">Price</span><p class="price-preview" id="f-price" aria-live="polite"></p></div>
+        <div class="field span-2"><label for="f-name">Full name</label><input id="f-name" name="guest_name" value="${esc(v.guest_name)}" maxlength="100" autocomplete="off" required></div>
+        <div class="field"><label for="f-email">Email</label><input type="email" id="f-email" name="guest_email" value="${esc(v.guest_email)}" autocomplete="off" required></div>
+        <div class="field"><label for="f-phone">Phone</label><input type="tel" id="f-phone" name="guest_phone" value="${esc(v.guest_phone)}" autocomplete="off" required></div>
+        <div class="field span-2"><label for="f-notes">Notes (staff only)</label><textarea id="f-notes" name="notes" maxlength="500" rows="2">${esc(v.notes)}</textarea></div>
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-primary" type="submit" id="form-submit">${change ? 'Save changes' : 'Create reservation'}</button>
+        <button class="btn btn-outline" type="button" data-close>Close</button>
+      </div>`;
+    updateFormDerived(v.number_of_guests);
+  }
+
+  /** The room the form currently points at (the reservation's own room when "keep" is selected). */
+  function formRoom() {
+    const chosen = $('#f-room').value;
+    if (chosen) return roomByNumber(chosen);
+    const r = state.form.reservation;
+    return { room_number: r.room_number, room_type_name: r.room_type_name, max_guests: roomByNumber(r.room_number)?.max_guests || 2, price_per_night: r.price_per_night };
+  }
+
+  function updateFormDerived(keepGuests) {
+    const room = formRoom();
+    const guestsSelect = $('#f-guests');
+    const wanted = Number(keepGuests ?? guestsSelect.value) || 1;
+    guestsSelect.innerHTML = Array.from({ length: room.max_guests }, (_, i) => i + 1)
+      .map((g) => `<option value="${g}"${g === Math.min(wanted, room.max_guests) ? ' selected' : ''}>${g}</option>`).join('');
+
+    const ci = $('#f-check-in').value;
+    const co = $('#f-check-out').value;
+    const price = $('#f-price');
+    if (!isISO(ci) || !isISO(co) || co <= ci) {
+      price.textContent = 'Check-out must be after check-in';
+      return;
+    }
+    const nights = diffDays(ci, co);
+    const r = state.form.reservation;
+    const unchanged = r && !$('#f-room').value && ci === r.check_in && co === r.check_out;
+    price.textContent = unchanged
+      ? `€${r.total_price} for ${plural(r.nights, 'night')} (unchanged)`
+      : `${plural(nights, 'night')} × €${room.price_per_night} = €${nights * room.price_per_night}`;
+  }
+
+  function onResFormInput(event) {
+    if (!state.form) return;
+    if (event.target.id === 'f-check-in' && isISO(event.target.value)) {
+      const out = $('#f-check-out');
+      if (!isISO(out.value) || out.value <= event.target.value) out.value = addDays(event.target.value, 1);
+    }
+    if (['f-room', 'f-check-in', 'f-check-out'].includes(event.target.id)) updateFormDerived();
+    event.target.removeAttribute('aria-invalid');
+  }
+
+  function formValues() {
+    const val = (id) => $(id).value.trim();
+    return {
+      room_number: $('#f-room').value,
+      check_in: val('#f-check-in'),
+      check_out: val('#f-check-out'),
+      number_of_guests: Number($('#f-guests').value),
+      guest_name: val('#f-name'),
+      guest_email: val('#f-email'),
+      guest_phone: val('#f-phone'),
+      notes: val('#f-notes'),
+    };
+  }
+
+  function showFormError(json) {
+    const el = $('#form-error');
+    el.textContent = json.message || 'Something went wrong. Nothing was saved.';
+    el.hidden = false;
+    const fields = json.fields || (json.field ? [json.field] : []);
+    for (const f of fields) $(`#res-form [name="${f}"]`)?.setAttribute('aria-invalid', 'true');
+    ($(`#res-form [aria-invalid="true"]`) || el).focus?.();
+    el.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function onResFormSubmit(event) {
+    event.preventDefault();
+    if (!state.form || state.busy) return;
+    $('#form-error').hidden = true;
+    for (const el of $$('#res-form [aria-invalid]')) el.removeAttribute('aria-invalid');
+    const { mode, reservation: r, initial } = state.form;
+    const values = formValues();
+
+    let request;
+    if (mode === 'create') {
+      const missing = ['check_in', 'check_out', 'guest_name', 'guest_email', 'guest_phone'].filter((k) => !values[k]);
+      if (missing.length) {
+        showFormError({ message: `Please fill in: ${missing.map((k) => FIELD_LABELS[k]).join(', ')}.`, fields: missing });
+        return;
+      }
+      request = { path: '/api/admin/reservations', method: 'POST', body: { ...values, idempotency_key: state.form.idempotencyKey } };
+    } else {
+      const body = {};
+      for (const [k, v] of Object.entries(values)) if (String(v) !== String(initial[k])) body[k] = v;
+      if (!Object.keys(body).length) {
+        showFormError({ message: 'Nothing has changed yet.' });
+        return;
+      }
+      request = { path: `/api/admin/reservations/${encodeURIComponent(r.reservation_id)}`, method: 'PATCH', body };
+    }
+
+    const button = $('#form-submit');
+    const label = button.textContent;
+    state.busy = true;
+    button.disabled = true;
+    button.textContent = mode === 'create' ? 'Booking…' : 'Saving…';
+    const { json } = await api(request.path, { method: request.method, body: request.body });
+    state.busy = false;
+    button.disabled = false;
+    button.textContent = label;
+    if (!json.ok) {
+      showFormError(json);
+      return;
+    }
+
+    const saved = json.reservation;
+    $('#form-dialog').close();
+    state.calendarKey = '';
+    if (mode === 'create') {
+      state.newIds.set(saved.reservation_id, Date.now()); // highlight it, without a second "new booking" notice
+      toast({
+        title: json.idempotent_replay ? `${saved.reservation_id} was already booked` : `${saved.reservation_id} booked`,
+        text: `${saved.guest_name} · room ${saved.room_number} · ${fmtShort(saved.check_in)} → ${fmtShort(saved.check_out)} · €${saved.total_price}`,
+        source: 'ADMIN',
+      });
+    } else {
+      const changed = (json.changed_fields || []).map((f) => FIELD_LABELS[f] || f);
+      toast({
+        title: `${saved.reservation_id} updated`,
+        text: changed.length ? `Changed: ${changed.join(', ')}.` : 'Nothing needed to change.',
+        source: saved.source,
+      });
+      state.details = saved;
+      state.cancelOpen = false;
+      renderDetails();
+      $('#details-dialog').showModal();
+    }
+    refresh();
+  }
+
+  // ------------------------------------------------------------ hotel information
+
+  async function openHotelInfo() {
+    showAlert('#info-error', '');
+    $('#info-list').innerHTML = '<p class="muted">Loading…</p>';
+    $('#info-save').disabled = true;
+    $('#info-dialog').showModal();
+    const { json } = await api('/api/admin/hotel-info');
+    if (!json.ok) {
+      showAlert('#info-error', json.message || 'Could not load the hotel information.');
+      return;
+    }
+    state.hotelInfo = json.hotel_info;
+    $('#info-list').innerHTML = state.hotelInfo.map((item) => `
+      <div class="field">
+        <label for="hi-${esc(item.key)}">${esc(item.label)}</label>
+        <textarea id="hi-${esc(item.key)}" data-key="${esc(item.key)}" maxlength="1000" rows="${Math.min(6, Math.max(1, Math.ceil(item.value.length / 70)))}">${esc(item.value)}</textarea>
+      </div>`).join('');
+    $('#info-save').disabled = false;
+  }
+
+  async function onInfoSubmit(event) {
+    event.preventDefault();
+    if (state.busy) return;
+    showAlert('#info-error', '');
+    const items = [];
+    for (const el of $$('#info-list textarea')) {
+      el.removeAttribute('aria-invalid');
+      const before = state.hotelInfo.find((i) => i.key === el.dataset.key);
+      const value = el.value.trim();
+      if (!value) {
+        el.setAttribute('aria-invalid', 'true');
+        showAlert('#info-error', `"${before.label}" can't be empty.`);
+        el.focus();
+        return;
+      }
+      if (value !== before.value) items.push({ key: el.dataset.key, value });
+    }
+    if (!items.length) {
+      showAlert('#info-error', 'Nothing has changed yet.');
+      return;
+    }
+    const button = $('#info-save');
+    state.busy = true;
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    const { json } = await api('/api/admin/hotel-info', { method: 'PUT', body: { items } });
+    state.busy = false;
+    button.disabled = false;
+    button.textContent = 'Save changes';
+    if (!json.ok) {
+      showAlert('#info-error', json.message || 'Nothing was saved.');
+      return;
+    }
+    $('#info-dialog').close();
+    toast({ title: 'Hotel information saved', text: `${plural(items.length, 'answer')} updated. The website, chat and voice use the new text straight away.` });
   }
 
   // ------------------------------------------------------------ wiring
@@ -505,6 +797,13 @@
     $('#details-content').addEventListener('click', onDetailsAction);
     $('#reset-open').addEventListener('click', openReset);
     $('#reset-form').addEventListener('submit', onReset);
+    $('#new-reservation').addEventListener('click', () => openForm('create', {}));
+    $('#res-form').addEventListener('submit', onResFormSubmit);
+    $('#res-form').addEventListener('input', onResFormInput);
+    $('#res-form').addEventListener('change', onResFormInput);
+    $('#hotel-info-open').addEventListener('click', openHotelInfo);
+    $('#info-form').addEventListener('submit', onInfoSubmit);
+    $('#form-dialog').addEventListener('close', () => { state.form = null; });
     $('#details-dialog').addEventListener('close', () => { state.details = null; state.cancelOpen = false; });
 
     document.addEventListener('click', (event) => {
@@ -513,7 +812,9 @@
       const open = event.target.closest('[data-open]');
       if (open) { openDetails(open.dataset.open); return; }
       const row = event.target.closest('tr[data-id]');
-      if (row) openDetails(row.dataset.id);
+      if (row) { openDetails(row.dataset.id); return; }
+      const cell = event.target.closest('.cal-cell.is-bookable');
+      if (cell) openForm('create', { room: cell.dataset.room, date: cell.dataset.date });
     });
 
     // Background tabs poll slowly; catch up as soon as the dashboard is shown again.
