@@ -6,6 +6,9 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const VOICE_WIDGET_SRC = 'https://unpkg.com/@elevenlabs/convai-widget-embed';
+  // n8n's chat widget (pinned), talking to the WF-B chat trigger at config.chat_url.
+  const CHAT_WIDGET_JS = 'https://cdn.jsdelivr.net/npm/@n8n/chat@2.4.2/dist/chat.bundle.es.js';
+  const CHAT_WIDGET_CSS = 'https://cdn.jsdelivr.net/npm/@n8n/chat@2.4.2/dist/style.css';
 
   const state = {
     today: null,
@@ -118,10 +121,60 @@
     $('#contact-list').innerHTML = rows.map((k) => `<dt>${esc(state.info[k].label)}</dt><dd>${esc(state.info[k].value)}</dd>`).join('');
   }
 
+  // Embedded chat: a chat bubble at the bottom right. The "Chat" buttons open it. If the widget
+  // can't load, they keep working as links to the hosted chat page in a new tab.
+  let chatReady = false;
+
+  async function setupChatWidget(chatUrl) {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = CHAT_WIDGET_CSS;
+    document.head.appendChild(css);
+    const { createChat } = await import(CHAT_WIDGET_JS);
+    createChat({
+      webhookUrl: chatUrl,
+      mode: 'window',
+      loadPreviousSession: false,
+      showWelcomeScreen: false,
+      defaultLanguage: 'en',
+      initialMessages: [
+        'Welcome to Hotel Premium in Skopje! 👋',
+        'I can check room availability, answer questions about the hotel, book a room, or cancel a booking. How can I help?',
+      ],
+      i18n: {
+        en: {
+          title: 'Hotel Premium',
+          subtitle: 'AI receptionist · demonstration hotel, fictional data',
+          footer: '',
+          getStarted: 'New conversation',
+          inputPlaceholder: 'Type your message…',
+        },
+      },
+    });
+    chatReady = true;
+  }
+
+  function openChat() {
+    if (!chatReady) return false;
+    const win = document.querySelector('.chat-window-wrapper .chat-window');
+    if (!win || win.style.display === 'none' || win.offsetParent === null) {
+      const toggle = document.querySelector('.chat-window-toggle');
+      if (!toggle) return false;
+      toggle.click();
+    }
+    setTimeout(() => document.querySelector('.chat-window-wrapper textarea')?.focus(), 150);
+    return true;
+  }
+
   function setupChannels(config) {
     let any = false;
     if (config.chat_url) {
-      for (const a of $$('[data-chat-link]')) { a.href = config.chat_url; a.hidden = false; }
+      for (const a of $$('[data-chat-link]')) {
+        a.href = config.chat_url;
+        a.hidden = false;
+        a.addEventListener('click', (e) => { if (openChat()) e.preventDefault(); });
+      }
+      setupChatWidget(config.chat_url).catch((err) => console.warn('Chat widget unavailable, using the chat page link.', err));
       any = true;
     }
     if (config.voice_url) {

@@ -86,6 +86,23 @@ a { color: var(--accent-strong); }
 .hero-inner { position: relative; z-index: 1; max-width: 760px; margin-left: max(0px, calc((100% - 1120px) / 2)); padding-bottom: 36px; }
 .hero .eyebrow { color: #f0c89a; }
 .hero-lead { font-size: 1.1rem; color: #e6e9f2; max-width: 36rem; }
+/* n8n embedded chat widget, in the hotel's colours */
+:root {
+  --chat--color-primary: #9a6b2f;
+  --chat--color-primary-shade-50: #8a5f28;
+  --chat--color-primary-shade-100: #7d5522;
+  --chat--color-secondary: #1c2230;
+  --chat--color-secondary-shade-50: #2a3244;
+  --chat--color-dark: #1c2230;
+  --chat--font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --chat--header--background: #1c2230;
+  --chat--header--color: #fff;
+  --chat--heading--font-size: 1.4em;
+  --chat--toggle--size: 60px;
+  --chat--window--width: 400px;
+  --chat--window--height: 600px;
+}
+
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
 .hero-actions[hidden] { display: none; }
 .btn-hero { background: #d9a066; color: #1c2021; min-height: 48px; padding: 12px 22px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
