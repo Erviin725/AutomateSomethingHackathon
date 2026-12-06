@@ -12,4 +12,6 @@ export const SAMPLES = {
     room_type: 'Double Standard', check_in: checkIn, check_out: addDays(checkIn, 2), number_of_guests: 2,
     guest_name: 'Check Script', guest_email: 'check-script@example.com', guest_phone: '+389 70 000 000',
   },
+  // An ID that never exists: the check expects NOT_FOUND, so it never cancels a real booking.
+  cancel_reservation: { reservation_id: 'HP-0', guest_email: 'check-script@example.com' },
 };

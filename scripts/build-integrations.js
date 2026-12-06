@@ -70,6 +70,16 @@ export const TOOLS = [
       { key: 'room_sequence', type: 'integer', required: false, chatDefault: 1, description: '1 normally. 2, 3, ... only when the same guest books another room of the same type for the same dates in this conversation.' },
     ],
   },
+  {
+    name: 'cancel_reservation',
+    endpoint: 'cancel-reservation',
+    description: 'Cancels an existing reservation for the guest. Needs the reservation ID AND the email address the booking was made with. Call it first WITHOUT confirm: it returns the booking (dates, room, name), whether it is a late cancellation and any charge, and cancels nothing. Read that back, ask the guest to confirm, and only after a clear yes call it again with confirm=true. Cancelled only when ok is true and cancelled is true. ok:false NOT_FOUND means the ID and email do not match a booking: nothing was cancelled, ask the guest to check both. CANNOT_CANCEL means the stay has started: give the reception contact.',
+    params: [
+      { key: 'reservation_id', type: 'string', required: true, description: 'Reservation ID as the guest gives it, e.g. HP-1002 (the digits are enough).' },
+      { key: 'guest_email', type: 'string', required: true, description: 'Email address the booking was made with, exactly as the guest spells it.' },
+      { key: 'confirm', type: 'boolean', required: false, chatDefault: false, description: 'false (or leave out) to look the booking up first. true ONLY after the guest clearly confirmed this cancellation.' },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------

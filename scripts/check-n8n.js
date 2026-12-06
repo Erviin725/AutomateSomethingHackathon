@@ -255,9 +255,11 @@ if (base && errors.length === 0) {
       const res = await send(r);
       const ms = Date.now() - t0;
       const line = res.json?.summary || res.json?.message || (res.json?.matched ? `${res.json.matched.length} matched item(s)` : res.text.slice(0, 120));
-      console.log(`  ${res.status === 200 && res.json?.ok ? '✓' : '✗'} ${r.tool}: HTTP ${res.status}, ok=${res.json?.ok}, ${ms} ms · ${line}`);
+      const expected = res.status === 200 && (res.json?.ok === true
+        || (r.tool === 'cancel_reservation' && res.json?.error_code === 'NOT_FOUND')); // sample ID never exists
+      console.log(`  ${expected ? '✓' : '✗'} ${r.tool}: HTTP ${res.status}, ok=${res.json?.ok}, ${ms} ms · ${line}`);
       if (res.json?.reservation?.source) console.log(`    recorded source: ${res.json.reservation.source}`);
-      if (res.status !== 200 || !res.json || res.json.ok !== true) fail(`${r.tool}: expected HTTP 200 with ok:true`);
+      if (!expected) fail(`${r.tool}: expected HTTP 200 with ok:true`);
       if (r.tool === 'create_reservation' && res.json?.ok) {
         const again = await send(r);
         const same = again.json?.reservation?.reservation_id === res.json.reservation.reservation_id && again.json?.idempotent_replay === true;

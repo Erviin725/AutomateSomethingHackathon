@@ -14,7 +14,7 @@ export const HOTEL_INFO_SEED = [
   { key: 'wifi_information', label: 'Wi-Fi', value: 'Free high-speed Wi-Fi in all rooms and public areas. Network name: HotelPremium-Guest. The password is printed on your key card holder.' },
   { key: 'parking_information', label: 'Parking', value: 'Free on-site parking for hotel guests, 10 spaces, first come first served. No reservation needed.' },
   { key: 'policy_payment', label: 'Payment', value: 'All payments are made at reception. We accept cash (EUR and MKD) and major debit and credit cards. No online payment is taken.' },
-  { key: 'policy_cancellation', label: 'Cancellation and changes', value: 'Free cancellation up to 24 hours before arrival. Later cancellations and no-shows are charged one night. Changes and cancellations are handled by reception by phone or email.' },
+  { key: 'policy_cancellation', label: 'Cancellation and changes', value: 'Free cancellation up to 24 hours before arrival (check-in is at 14:00). Later cancellations and no-shows are charged one night. Guests can cancel through our website chat or phone assistant with their reservation number and booking email, or by contacting reception. Changes to a booking are handled by reception by phone or email.' },
   { key: 'policy_children', label: 'Children', value: 'Children are welcome. Every child counts as a guest toward the room maximum, except babies under 2 in a free baby cot, which is available on request.' },
   { key: 'policy_pets', label: 'Pets', value: 'Pets are not allowed, with the exception of assistance dogs.' },
   { key: 'policy_smoking', label: 'Smoking', value: 'All rooms, balconies and indoor areas are non-smoking. Smoking is allowed only in the outdoor area by the entrance.' },

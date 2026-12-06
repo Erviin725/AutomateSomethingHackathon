@@ -1,0 +1,46 @@
+{
+  "tool_config": {
+    "type": "webhook",
+    "name": "cancel_reservation",
+    "description": "Cancels an existing reservation for the guest. Needs the reservation ID AND the email address the booking was made with. Call it first WITHOUT confirm: it returns the booking (dates, room, name), whether it is a late cancellation and any charge, and cancels nothing. Read that back, ask the guest to confirm, and only after a clear yes call it again with confirm=true. Cancelled only when ok is true and cancelled is true. ok:false NOT_FOUND means the ID and email do not match a booking: nothing was cancelled, ask the guest to check both. CANNOT_CANCEL means the stay has started: give the reception contact.",
+    "response_timeout_secs": 20,
+    "pre_tool_speech": "force",
+    "api_schema": {
+      "url": "https://YOUR-N8N-INSTANCE.app.n8n.cloud/webhook/hotel-premium/cancel-reservation",
+      "method": "POST",
+      "content_type": "application/json",
+      "request_headers": {
+        "X-Webhook-Secret": {
+          "secret_id": "REPLACE_WITH_YOUR_SECRET_ID"
+        }
+      },
+      "request_body_schema": {
+        "type": "object",
+        "description": "Body for the cancel_reservation tool. Sent unchanged to the Hotel Premium API.",
+        "required": [
+          "conversation_id",
+          "reservation_id",
+          "guest_email"
+        ],
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "dynamic_variable": "system__conversation_id"
+          },
+          "reservation_id": {
+            "type": "string",
+            "description": "Reservation ID as the guest gives it, e.g. HP-1002 (the digits are enough)."
+          },
+          "guest_email": {
+            "type": "string",
+            "description": "Email address the booking was made with, exactly as the guest spells it."
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "false (or leave out) to look the booking up first. true ONLY after the guest clearly confirmed this cancellation."
+          }
+        }
+      }
+    }
+  }
+}

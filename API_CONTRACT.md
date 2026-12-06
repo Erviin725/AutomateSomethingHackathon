@@ -409,6 +409,36 @@ No availability (200):
 ```
 Agents may say a booking is confirmed **only** when `ok` is `true` and `reservation.reservation_id` is present.
 
+### `POST /api/tools/cancel-reservation`
+
+Guest self-service cancellation for the chat and voice agents. Two steps: look up first, cancel only with `confirm: true`.
+
+Request:
+```json
+{ "conversation_id": "conv_01jx...", "reservation_id": "HP-1002", "guest_email": "ana@example.com", "confirm": false }
+```
+- Required: `conversation_id`, `reservation_id`, `guest_email`. `confirm` is optional (default `false`; `true` or `"true"` cancels).
+- `reservation_id` may be spoken loosely: only the digits count, so `"hp 1002"` and `"1002"` both mean `HP-1002`.
+- `guest_email` is compared after trimming, removing spaces and lowercasing. It must be the booking's email.
+- A wrong ID and a wrong email return the **same** `NOT_FOUND` message, so the endpoint never reveals whether a reservation number exists.
+- The `reservation` object in the response is trimmed: ID, status, room type and number, dates, nights, guests, guest name and prices. Never the email or phone.
+- Late cancellation: less than 24 hours before 14:00 on the check-in day (Europe/Skopje). Then `late_cancellation` is `true` and `cancellation_charge` is one night's price. No payment is taken; the charge is noted on the reservation for reception.
+
+Look-up, without `confirm` (200):
+```json
+{ "ok": true, "cancelled": false, "needs_confirmation": true, "late_cancellation": false, "cancellation_charge": 0, "currency": "EUR",
+  "reservation": { /* trimmed view */ },
+  "summary": "Found reservation HP-1002: Double Standard, ... NOT cancelled yet. Cancellation is free (more than 24 hours before arrival). Ask the guest to confirm, then call again with confirm=true." }
+```
+Cancelled, with `confirm: true` (200): the same fields with `"cancelled": true` and `"already_cancelled": false`. The status becomes `CANCELLED`, the nights are freed, and the note `Cancelled: by the guest via the AI voice|chat receptionist[; late cancellation, one night (EUR x) charged per policy]` is added. Calling again is safe: an already-cancelled booking returns `ok: true, cancelled: true, already_cancelled: true` and changes nothing.
+
+Errors (200 with `ok: false`):
+- `MISSING_FIELD`: a required field is missing.
+- `NOT_FOUND`: the ID and email don't match a booking. Nothing was cancelled.
+- `CANNOT_CANCEL`: the check-in date is in the past (the stay has started). The message includes the reception contact.
+
+Agents may say a booking is cancelled **only** when `ok` is `true` and `cancelled` is `true`.
+
 ### Tool body schemas (JSON Schema, also used for the ElevenLabs tool config)
 
 ```json

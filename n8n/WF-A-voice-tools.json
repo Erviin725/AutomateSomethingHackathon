@@ -150,6 +150,50 @@
       }
     },
     {
+      "id": "99845b91-69ce-44cc-974f-46694e4d13fe",
+      "name": "POST cancel-reservation",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        600
+      ],
+      "webhookId": "4d36fff4-9021-4ae6-9b82-b7a57ec42088",
+      "notes": "Credential: Header Auth → \"Hotel Premium – voice webhook secret\"",
+      "notesInFlow": true,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hotel-premium/cancel-reservation",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "84c654b6-9577-422d-8bd9-ee2d26ddf482",
+      "name": "Route → cancel-reservation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        600
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "76096f1e-5730-4f61-b9f1-aca51344c26b",
+              "name": "endpoint",
+              "value": "cancel-reservation",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
       "id": "742487f9-fea6-4c0b-8cb4-45c67edb9336",
       "name": "Config",
       "type": "n8n-nodes-base.set",
@@ -301,6 +345,28 @@
       ]
     },
     "Route → create-reservation": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST cancel-reservation": {
+      "main": [
+        [
+          {
+            "node": "Route → cancel-reservation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route → cancel-reservation": {
       "main": [
         [
           {

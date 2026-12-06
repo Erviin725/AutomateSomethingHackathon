@@ -42,7 +42,7 @@ When chat message received ──► Config (base_url) ──► AI Agent ──
               Anthropic Chat Model · Simple Memory · check_availability · get_hotel_information · create_reservation
 ```
 
-- The three tools are HTTP Request tools that call the Replit API (`/api/tools/*`). n8n holds no booking logic. The API validates, prices and books.
+- The four tools (check availability, hotel info, create and cancel a reservation) are HTTP Request tools that call the Replit API (`/api/tools/*`). n8n holds no booking logic. The API validates, prices and books.
 - `conversation_id` is always the chat `sessionId`, filled in by n8n, never by the model. The server uses it to make bookings idempotent, so a retried `create_reservation` can't book twice.
 - If the model or agent fails, **Error reply** sends the guest a polite "nothing has been booked" message instead of an error.
 - The system prompt contains today's date in Europe/Skopje, injected with an n8n expression.
@@ -92,7 +92,7 @@ Click **Open chat** at the bottom of the canvas. Each run appears under **Execut
 | 4 | Book the balcony room in a second tab on the website, then ask the chat the same question again | It calls check_availability again. Balcony is fully booked, and Double Standard / Double Business Economy are offered with prices. |
 | 5 | Book a Double Standard: give name, email and phone, then say "yes" to the summary | It checks availability once more, then returns an `HP-xxxx` number. Search the same dates on the website: one room fewer. |
 | 6 | Before saying yes in a new booking, change the dates | It checks again and gives a new summary. |
-| 7 | `Please cancel my booking HP-1001` | It can't, and gives the reception contact. |
+| 7 | `Please cancel my booking HP-1001` | It asks for the booking email. With a wrong email: "doesn't match", nothing cancelled. With the right one: it shows the booking, names any late-cancellation charge, asks you to confirm, and cancels only after yes. |
 | 8 | Set Config `base_url` to `https://example.invalid`, ask about availability, then set it back | It says it can't check right now and books nothing. |
 
 Tests 3 to 6 create real reservations. Reset the demo data afterwards by running the smoke test against the published app (README stage 1, step 8). It resets at the start and at the end. From stage 5, the admin Reset button does the same.
@@ -125,7 +125,7 @@ Edit [prompts/chat-agent-system-prompt.md](../prompts/chat-agent-system-prompt.m
 
 ### What it does
 
-ElevenLabs calls three webhooks, one per tool. WF-A checks the secret header and passes the body unchanged to the Replit API with the voice service key. It returns the API's answer unchanged. It has no AI and no booking logic.
+ElevenLabs calls four webhooks, one per tool. WF-A checks the secret header and passes the body unchanged to the Replit API with the voice service key. It returns the API's answer unchanged. It has no AI and no booking logic.
 
 ```
 POST check-availability ─► Route → check-availability ─┐
@@ -179,10 +179,11 @@ Save.
 #### 4. Publish, then copy the production URLs
 
 1. **Publish** (activate) the workflow. Webhooks only answer at their production URLs while the workflow is published.
-2. Open any webhook node and switch to **Production URL**. The three URLs share one base:
+2. Open any webhook node and switch to **Production URL**. The four URLs share one base:
    - `https://<your-instance>.app.n8n.cloud/webhook/hotel-premium/check-availability`
    - `https://<your-instance>.app.n8n.cloud/webhook/hotel-premium/hotel-info`
    - `https://<your-instance>.app.n8n.cloud/webhook/hotel-premium/create-reservation`
+   - `https://<your-instance>.app.n8n.cloud/webhook/hotel-premium/cancel-reservation`
 
    ElevenLabs must use these **production** URLs. The test URLs (`/webhook-test/…`) only work while the editor is listening, and stop after one call.
 
@@ -214,7 +215,7 @@ Follow [elevenlabs/README.md](../elevenlabs/README.md).
 |---|---|
 | A node shows "?" or "unknown node" after import | Your n8n is older than 3.x. Send me the version from Help → About n8n. |
 | "Problem publishing: conflict" | Another copy of the same workflow is published with the same chat or webhook paths. Unpublish or delete the old copy. |
-| **WF-B** tool output says 401 / `UNAUTHORIZED` | The Header Auth credential is wrong. Its Name must be `X-Service-Key` and its Value the **deployed** app's `SERVICE_KEY_CHAT`. Check that all three tool nodes use it. |
+| **WF-B** tool output says 401 / `UNAUTHORIZED` | The Header Auth credential is wrong. Its Name must be `X-Service-Key` and its Value the **deployed** app's `SERVICE_KEY_CHAT`. Check that all four tool nodes use it. |
 | **WF-B** tool output says 404, or `ENOTFOUND` / `getaddrinfo` | `base_url` in Config is wrong or still the placeholder. Use `https://<app>.replit.app`, with no `/api`. |
 | The bot forgets the guest's name between messages | Simple Memory isn't kept between messages on your instance. Tell me. The spec's fallback is Postgres Chat Memory, which needs a database connection, so we decide that together first. |
 | Every chat message gets the "technical problem" reply | The model call fails. Open the failed execution to see the error. Usually the Anthropic credential or Gateway credits balance, or a model name the credential doesn't offer. |
@@ -224,7 +225,7 @@ Follow [elevenlabs/README.md](../elevenlabs/README.md).
 | "Chat with us" is missing on the website | `PUBLIC_CHAT_URL` is missing from the **deployment** secrets, or the app wasn't republished. `/api/health` → `config.public_chat_url` must be `true`. |
 | Chat replies take more than 15 seconds | Try Claude Sonnet 5.5 or Haiku 5.5, or set Effort to Low in the model node. Test again before the demo. |
 | **WF-A**: `check:voice` gets 404 | WF-A isn't published, or the URL is wrong. Use `…/webhook/hotel-premium` (no `-test`, no endpoint at the end). |
-| **WF-A**: the right secret is also rejected (401/403) | The webhook credential's Name must be exactly `X-Webhook-Secret` and its Value the same as `N8N_VOICE_WEBHOOK_SECRET`. All three webhook nodes must use it. |
+| **WF-A**: the right secret is also rejected (401/403) | The webhook credential's Name must be exactly `X-Webhook-Secret` and its Value the same as `N8N_VOICE_WEBHOOK_SECRET`. All four webhook nodes must use it. |
 | **WF-A**: every answer is `UPSTREAM_UNAVAILABLE` | Forward to Replit can't reach the app. Check Config `base_url`, and that `/api/health` answers. Open the execution to see the error. |
 | **WF-A**: answers say `UNAUTHORIZED` | Forward to Replit has the wrong key. Its credential must hold the deployment's `SERVICE_KEY_VOICE`. |
 | **WF-A**: voice bookings recorded as AI_CHAT | Forward to Replit uses the chat key. Switch it to `Hotel Premium – voice service key`. |

@@ -168,7 +168,7 @@ $env:N8N_VOICE_WEBHOOK_SECRET="<value>"; npm run check:voice -- https://<instanc
 
 **Member 2: ElevenLabs agent.** Follow [elevenlabs/README.md](elevenlabs/README.md). In short:
 1. Create the agent: first message, the prompt from `prompts/voice-agent-system-prompt.md`, time zone **Europe/Skopje**. Set the call settings: max duration 600 s, `end_call` system tool on, `transfer_to_number` off.
-2. Create the webhook secret, then add the three webhook tools. Each uses the production URL, a 20 s timeout and the `X-Webhook-Secret` header, with `conversation_id` = `system__conversation_id`.
+2. Create the webhook secret, then add the four webhook tools (including `cancel_reservation`). Each uses the production URL, a 20 s timeout and the `X-Webhook-Secret` header, with `conversation_id` = `system__conversation_id`.
 3. Make the agent public, and add `<app-name>.replit.app` to its allowlist.
 4. Put the agent ID in the Replit deployment secret `ELEVENLABS_AGENT_ID`, then republish. The voice button appears on the website.
 5. Run the test calls, using dates at least 60 days away for bookings. Prepare **Plan B**: the tools pointed straight at `https://<app-name>.replit.app/api/tools/<endpoint>` with the `X-Service-Key` header.

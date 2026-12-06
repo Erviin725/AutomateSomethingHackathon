@@ -92,7 +92,8 @@ if (base && errors.length === 0) {
       }
       const res = await post(r.endpoint, r.body, secret);
       const line = res.json?.summary || res.json?.message || (res.json?.matched ? `${res.json.matched.length} matched item(s)` : res.text.slice(0, 120));
-      const good = res.status === 200 && res.json?.ok === true;
+      const good = res.status === 200 && (res.json?.ok === true
+        || (r.tool === 'cancel_reservation' && res.json?.error_code === 'NOT_FOUND')); // sample ID never exists
       console.log(`  ${good ? '✓' : '✗'} ${r.tool}: HTTP ${res.status}, ok=${res.json?.ok}, ${res.ms} ms${res.ms > 3000 ? ' (over the 3 s target)' : ''} · ${line}`);
       if (!good) fail(`${r.tool}: expected HTTP 200 with ok:true`);
       if (r.tool === 'create_reservation' && good) {

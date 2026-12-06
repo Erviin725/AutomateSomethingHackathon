@@ -302,6 +302,40 @@ async function main() {
     expect(again.status === 200 && again.json.already_cancelled === true, 'second cancel should be a no-op', again.json);
   });
 
+  await test('guest cancel tool: needs ID + matching email, asks first, then cancels; late charge', async () => {
+    const toolCancel = (body) => call('POST', '/api/tools/cancel-reservation', { key: SERVICE_KEY_CHAT, body: { conversation_id: `smoke-cancel-${RUN}`, ...body } });
+    const g = guest('cancel');
+    const made = await toolCreate({ conversation_id: `smoke-cancel-${RUN}`, room_type: 'DOUBLE_STANDARD', check_in: addDays(W, 25), check_out: addDays(W, 27), number_of_guests: 2, ...g });
+    expect(made.json.ok, 'setup booking failed', made.json);
+    const id = made.json.reservation.reservation_id;
+    const wrongEmail = await toolCancel({ reservation_id: id, guest_email: 'someone.else@example.com', confirm: true });
+    const wrongId = await toolCancel({ reservation_id: 'HP-999999', guest_email: g.guest_email, confirm: true });
+    expectError(wrongEmail, 200, 'NOT_FOUND', 'cancel with the wrong email');
+    expectError(wrongId, 200, 'NOT_FOUND', 'cancel with an unknown ID');
+    expect(wrongEmail.json.message === wrongId.json.message && !JSON.stringify(wrongEmail.json).includes('Smoke'), 'wrong email must not reveal the booking', wrongEmail.json);
+    const preview = await toolCancel({ reservation_id: id.replace('-', ' ').toLowerCase(), guest_email: ` ${g.guest_email.toUpperCase()} ` });
+    expect(preview.json.ok && preview.json.cancelled === false && preview.json.needs_confirmation && preview.json.late_cancellation === false
+      && preview.json.cancellation_charge === 0, 'preview should find the booking without cancelling it', preview.json);
+    const still = await call('GET', `/api/admin/reservations/${id}`, { admin: true });
+    expect(still.json.reservation.status === 'CONFIRMED', 'preview must not cancel');
+    const done = await toolCancel({ reservation_id: id, guest_email: g.guest_email, confirm: true });
+    expect(done.json.ok && done.json.cancelled && done.json.already_cancelled === false && done.json.reservation.status === 'CANCELLED', 'cancel failed', done.json);
+    const av = await availability({ check_in: addDays(W, 25), check_out: addDays(W, 27), room_type: 'DOUBLE_STANDARD', number_of_guests: 2 });
+    expect(av.json.room_types.find((t) => t.room_type === 'DOUBLE_STANDARD').rooms_left === 3, 'nights should be freed', av.json.room_types);
+    const again = await toolCancel({ reservation_id: id, guest_email: g.guest_email, confirm: true });
+    expect(again.json.ok && again.json.already_cancelled === true, 'second cancel should be a no-op', again.json);
+    let late = null;
+    for (const type of ['DOUBLE_BUSINESS_ECONOMY', 'DOUBLE_STANDARD', 'SINGLE_BUSINESS_ECONOMY', 'DOUBLE_STANDARD_BALCONY']) {
+      const r = await toolCreate({ conversation_id: `smoke-late-${RUN}`, room_type: type, check_in: today, check_out: addDays(today, 1), number_of_guests: 1, ...g });
+      if (r.json.ok) { late = r.json.reservation; break; }
+    }
+    if (!late) { warnings.push('late-cancellation check skipped: no room free tonight'); return; }
+    const lp = await toolCancel({ reservation_id: late.reservation_id, guest_email: g.guest_email });
+    expect(lp.json.late_cancellation === true && lp.json.cancellation_charge === late.price_per_night, 'arrival today must be a late cancellation charging one night', lp.json);
+    const lc = await toolCancel({ reservation_id: late.reservation_id, guest_email: g.guest_email, confirm: true });
+    expect(lc.json.cancelled && lc.json.summary.includes('one night'), 'late cancel failed', lc.json);
+  });
+
   await test('admin modify: extend a stay; moving into an occupied room is rejected', async () => {
     const m = await call('PATCH', `/api/admin/reservations/${websiteRes.reservation_id}`, { admin: true, body: { check_out: addDays(W, 3) } });
     expect(m.status === 200 && m.json.reservation.nights === 3 && m.json.reservation.total_price === 195, 'extend failed', m.json);
