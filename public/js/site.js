@@ -144,7 +144,7 @@
       i18n: {
         en: {
           title: 'Hotel Premium',
-          subtitle: 'AI receptionist · demonstration hotel, fictional data',
+          subtitle: 'AI receptionist · online',
           footer: '',
           getStarted: 'New conversation',
           inputPlaceholder: 'Type your message…',
