@@ -86,12 +86,13 @@ a { color: var(--accent-strong); }
 .hero-inner { position: relative; z-index: 1; max-width: 760px; margin-left: max(0px, calc((100% - 1120px) / 2)); padding-bottom: 36px; }
 .hero .eyebrow { color: #f0c89a; }
 .hero-lead { font-size: 1.1rem; color: #e6e9f2; max-width: 36rem; }
-/* n8n embedded chat widget, in the hotel's colours */
-:root {
-  --chat--color-primary: #9a6b2f;
-  --chat--color-primary-shade-50: #8a5f28;
-  --chat--color-primary-shade-100: #7d5522;
-  --chat--color-secondary: #1c2230;
+/* n8n embedded chat widget, in the hotel's colours. :root:root beats the widget's own :root
+   rules, which load after this file. */
+:root:root {
+  --chat--color--primary: #9a6b2f;
+  --chat--color--primary-shade-50: #8a5f28;
+  --chat--color--primary--shade-100: #7d5522;
+  --chat--color--secondary: #1c2230;
   --chat--color-secondary-shade-50: #2a3244;
   --chat--color-dark: #1c2230;
   --chat--font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
