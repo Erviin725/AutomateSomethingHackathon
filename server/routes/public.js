@@ -50,12 +50,20 @@ router.get('/health', async (req, res) => {
   });
 });
 
+// Demo defaults for the hero buttons, so they work without extra secrets. Both are public
+// links (the n8n hosted chat and ElevenLabs' public "talk to" page), not credentials.
+// PUBLIC_CHAT_URL / ELEVENLABS_AGENT_ID override them.
+const DEMO_CHAT_URL = 'https://ervinhaxhija.app.n8n.cloud/webhook/7d756394-4ca3-4a98-89a8-e04d096011c1/chat';
+const DEMO_AGENT_ID = 'agent_6401m93v4r9seyfs5cfrbpm82dsw';
+
 // Public, non-secret settings for the website (chat link, voice widget, hotel "today").
 router.get('/site-config', (req, res) => {
+  const agentId = process.env.ELEVENLABS_AGENT_ID || DEMO_AGENT_ID;
   res.json({
     ok: true,
     today: todayISO(),
-    chat_url: process.env.PUBLIC_CHAT_URL || null,
+    chat_url: process.env.PUBLIC_CHAT_URL || DEMO_CHAT_URL,
+    voice_url: `https://elevenlabs.io/app/talk-to?agent_id=${encodeURIComponent(agentId)}`,
     elevenlabs_agent_id: process.env.ELEVENLABS_AGENT_ID || null,
   });
 });

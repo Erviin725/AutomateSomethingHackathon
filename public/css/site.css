@@ -86,6 +86,13 @@ a { color: var(--accent-strong); }
 .hero-inner { position: relative; z-index: 1; max-width: 760px; margin-left: max(0px, calc((100% - 1120px) / 2)); padding-bottom: 36px; }
 .hero .eyebrow { color: #f0c89a; }
 .hero-lead { font-size: 1.1rem; color: #e6e9f2; max-width: 36rem; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.hero-actions[hidden] { display: none; }
+.btn-hero { background: #d9a066; color: #1c2021; min-height: 48px; padding: 12px 22px; font-size: 1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); }
+.btn-hero:hover { background: #e6b47e; }
+.btn-hero-alt { background: rgba(255, 255, 255, 0.12); color: #fff; border-color: rgba(255, 255, 255, 0.55); }
+.btn-hero-alt:hover { background: rgba(255, 255, 255, 0.22); }
+.btn-hero .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 .search-card { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr 0.8fr auto; gap: 14px; align-items: end;
   background: var(--surface); color: var(--ink); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }

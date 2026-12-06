@@ -124,6 +124,10 @@
       for (const a of $$('[data-chat-link]')) { a.href = config.chat_url; a.hidden = false; }
       any = true;
     }
+    if (config.voice_url) {
+      for (const a of $$('[data-voice-link]')) { a.href = config.voice_url; a.hidden = false; }
+    }
+    $('[data-hero-actions]').hidden = !(config.chat_url || config.voice_url);
     if (config.elevenlabs_agent_id) {
       const widget = document.createElement('elevenlabs-convai');
       widget.setAttribute('agent-id', config.elevenlabs_agent_id);
